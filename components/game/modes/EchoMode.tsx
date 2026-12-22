@@ -1,17 +1,16 @@
 "use client";
 
-import { motion, AnimatePresence } from "framer-motion";
-import { FaVolumeUp, FaClock, FaBook, FaTag } from "react-icons/fa";
 import { useEffect, useState, useRef, useCallback } from "react";
 import { cancelSpeechSynthesis } from "@/lib/cleanup";
 import { useGameStore } from "@/lib/stores/gameStore";
-import AnimatedNumber from "../AnimatedNumber";
+import PixelIcon from "@/components/ui/PixelIcon";
+import AnswerTimer from "../AnswerTimer";
+import Meaning from "../Meaning";
 import { Word } from "@/lib/types";
 
 interface EchoModeProps {
   currentWordObject: Word;
   isTransitioning: boolean;
-  usedSpeakAgain?: boolean; // Default to false if not provided
   onSpeak: (text: string) => void;
   gameStyle?: "practice" | "challenge";
   currentWordIndex: number;
@@ -26,7 +25,6 @@ interface EchoModeProps {
 export default function EchoMode({
   currentWordObject,
   isTransitioning,
-  usedSpeakAgain = false, // Default to false if not provided
   onSpeak,
   gameStyle = "practice",
   currentWordIndex,
@@ -40,20 +38,7 @@ export default function EchoMode({
   const [listenCount, setListenCount] = useState(0); // เพิ่ม listenCount state ที่หายไป
   const [timeLeft, setTimeLeft] = useState(5.0);
   const [isCountingDown, setIsCountingDown] = useState(false);
-  const { totalChallengeScore, streakCount } = useGameStore();
-
-  // Function to get score color based on streak level
-  const getScoreColorByStreak = (streak: number) => {
-    if (streak >= 20)
-      return "text-yellow-300 drop-shadow-[0_0_15px_rgba(251,191,36,0.8)]"; // Unstoppable!
-    if (streak >= 10)
-      return "text-orange-300 drop-shadow-[0_0_12px_rgba(251,146,60,0.7)]"; // In The Zone!
-    if (streak >= 5)
-      return "text-red-400 drop-shadow-[0_0_8px_rgba(248,113,113,0.6)]"; // On a Roll!
-    if (streak >= 2)
-      return "text-yellow-400 drop-shadow-[0_0_6px_rgba(250,204,21,0.5)]"; // Warming Up!
-    return "text-green-400 drop-shadow-[0_0_4px_rgba(34,197,94,0.4)]"; // Default
-  };
+  const { isCorrect, isWrong } = useGameStore();
 
   // Use refs to avoid stale closure issues
   const timerRef = useRef<NodeJS.Timeout | null>(null);
@@ -150,12 +135,7 @@ export default function EchoMode({
     setTimeLeft(5.0);
     setIsCountingDown(false);
     setSpeakAgainUsed(false); // รีเซ็ต speak again status
-
-    // แจ้งให้ parent รู้ว่า reset แล้ว
-    if (usedSpeakAgain) {
-      setSpeakAgainUsed(false);
-    }
-  }, [currentWordIndex, setSpeakAgainUsed, usedSpeakAgain]);
+  }, [currentWordIndex, setSpeakAgainUsed]);
 
   // Handle speech end event for challenge mode
   useEffect(() => {
@@ -248,265 +228,29 @@ export default function EchoMode({
     };
   }, [isDisabled, handleSpeak]); // Add dependencies
 
+  const challenge = gameStyle === "challenge";
+  const status = isCorrect
+    ? "ถูกต้อง"
+    : isWrong
+    ? `คำนี้คือ ${currentWordObject.word}`
+    : challenge && !isCountingDown
+    ? "ตั้งใจฟัง เวลาจะเริ่มเมื่อเสียงจบ"
+    : "พิมพ์คำที่ได้ยิน";
+
   return (
-    <div className="flex flex-col items-center justify-center w-full max-w-md sm:max-w-lg lg:max-w-2xl px-2 sm:px-4">
-      {/* Timer for Challenge Mode - Horizontal Progress Bar Style */}
-      {gameStyle === "challenge" && (
-        <motion.div
-          initial={{ opacity: 0, y: -10 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="mb-2 sm:mb-3 w-full space-y-2"
-        >
-          {/* Points Display - for Challenge Mode */}
-          <motion.div
-            initial={{ opacity: 0, y: -10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 0.4 }}
-            className="p-1 sm:p-2 text-center"
-          >
-            <motion.p
-              className={`text-2xl sm:text-3xl lg:text-4xl font-bold ${getScoreColorByStreak(
-                streakCount
-              )}`}
-              animate={
-                streakCount >= 5
-                  ? {
-                      scale: [1, 1.05, 1],
-                      textShadow: [
-                        "0 0 10px rgba(250,204,21,0.5)",
-                        "0 0 20px rgba(250,204,21,0.8)",
-                        "0 0 10px rgba(250,204,21,0.5)",
-                      ],
-                    }
-                  : {}
-              }
-              transition={{
-                duration: 2,
-                repeat: streakCount >= 5 ? Infinity : 0,
-                ease: "easeInOut",
-              }}
-            >
-              <AnimatedNumber value={totalChallengeScore || 0} duration={0.6} />{" "}
-              pts.
-            </motion.p>
-          </motion.div>
+    <div className="panel flex w-full max-w-md flex-col items-center gap-3 p-4 short:gap-1 short:p-2">
+      <p className="text-lg font-medium" aria-live="polite">{status}</p>
 
-          <div className="">
-            {/* Timer Header */}
-            <div className="flex flex-col sm:flex-row items-center justify-between mb-2 sm:mb-3 gap-2 sm:gap-0">
-              <motion.div
-                className="flex items-center space-x-1 sm:space-x-2"
-                animate={{ scale: timeLeft <= 2.0 ? [1, 1.05, 1] : 1 }}
-                transition={{
-                  duration: 0.5,
-                  repeat: timeLeft <= 2.0 ? Infinity : 0,
-                }}
-              >
-                <div
-                  className={`w-2 h-2 sm:w-3 sm:h-3 rounded-full ${
-                    timeLeft <= 2.0 ? "bg-red-400" : "bg-orange-400"
-                  } animate-pulse`}
-                ></div>
-                <span
-                  className={`text-xl sm:text-2xl lg:text-3xl font-bold ${
-                    timeLeft <= 2.0 ? "text-red-400" : "text-orange-400"
-                  }`}
-                  style={{ fontFamily: "'Caveat Brush', cursive" }}
-                >
-                  {timeLeft.toFixed(1)}s
-                </span>
-              </motion.div>
-              <span
-                className={`text-sm sm:text-lg font-medium ${
-                  timeLeft <= 2.0 ? "text-red-300" : "text-orange-300"
-                } text-center sm:text-right`}
-                style={{ fontFamily: "'Playpen Sans Thai', sans-serif" }}
-              >
-                {isCountingDown ? "⏰ Time to answer!" : "🎯 Get ready!"}
-              </span>
-            </div>
+      {/* The meaning is a hint: always there in practice, earned by a replay in the challenge */}
+      {(!challenge || listenCount > 0) && <Meaning word={currentWordObject} />}
 
-            {/* Progress Bar Container */}
-            <div className="relative">
-              {/* Background Bar */}
-              <div className="w-full h-2 sm:h-3 bg-gray-800/50 rounded-full overflow-hidden backdrop-blur-sm border border-gray-700/30">
-                {/* Animated Progress Bar */}
-                <motion.div
-                  className={`h-full rounded-full transition-all duration-100 ease-linear ${
-                    timeLeft <= 2.0
-                      ? "bg-gradient-to-r from-red-500 to-red-400"
-                      : "bg-gradient-to-r from-orange-500 to-yellow-400"
-                  }`}
-                  style={{
-                    width: `${(timeLeft / 5.0) * 100}%`,
-                    boxShadow:
-                      timeLeft <= 2.0
-                        ? "0 0 15px rgba(239, 68, 68, 0.4)"
-                        : "0 0 15px rgba(249, 115, 22, 0.3)",
-                  }}
-                  animate={{
-                    opacity: timeLeft <= 2.0 ? [1, 0.7, 1] : 1,
-                  }}
-                  transition={{
-                    duration: 0.5,
-                    repeat: timeLeft <= 2.0 ? Infinity : 0,
-                  }}
-                />
-              </div>
+      {challenge && <AnswerTimer timeLeft={timeLeft} note={isCountingDown ? "ตอบได้เลย" : "รอฟังเสียง"} />}
 
-              {/* Progress Bar Glow Effect */}
-              <div
-                className={`absolute inset-0 rounded-full opacity-30 ${
-                  timeLeft <= 2.0 ? "bg-red-400/20" : "bg-orange-400/20"
-                } blur-sm`}
-              ></div>
-
-              {/* Time Markers - More detailed for decimal time */}
-              <div className="absolute top-0 left-0 w-full h-full flex justify-between items-center px-1">
-                {[1.0, 2.0, 3.0, 4.0, 5.0].map((mark) => (
-                  <div
-                    key={mark}
-                    className={`w-0.5 h-1 sm:h-2 rounded-full transition-all duration-100 ${
-                      timeLeft >= mark ? "bg-white/60" : "bg-gray-600/40"
-                    }`}
-                  />
-                ))}
-              </div>
-            </div>
-
-            {/* Timer Status Text */}
-            <div className="mt-1 sm:mt-2 text-center">
-              <motion.p
-                className={`text-sm sm:text-md font-medium ${
-                  timeLeft <= 2.0 ? "text-red-300/80" : "text-orange-300/80"
-                }`}
-                style={{ fontFamily: "'Playpen Sans Thai', sans-serif" }}
-                animate={{ opacity: timeLeft <= 2.0 ? [1, 0.6, 1] : 1 }}
-                transition={{
-                  duration: 0.8,
-                  repeat: timeLeft <= 2.0 ? Infinity : 0,
-                }}
-              >
-                {timeLeft <= 2.0 ? "🚨 Hurry up!" : "💭 Think carefully..."}
-              </motion.p>
-            </div>
-          </div>
-        </motion.div>
-      )}
-
-      {/* Speaker Button */}
-      <motion.button
-        data-testid="speak-button"
-        onClick={handleSpeak}
-        className="flex flex-col items-center group disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer mb-2 sm:mb-3"
-        whileHover={{ scale: isDisabled ? 1 : 1.05 }}
-        whileTap={{ scale: isDisabled ? 1 : 0.95 }}
-        disabled={isDisabled}
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
-      >
-        <div
-          className={`p-3 sm:p-4 lg:p-5 rounded-full transition-all duration-300 ${
-            isDisabled
-              ? "bg-gray-500/10 group-hover:bg-gray-500/10"
-              : "bg-blue-500/10 group-hover:bg-blue-500/20"
-          }`}
-        >
-          <FaVolumeUp
-            className={`text-2xl sm:text-3xl lg:text-4xl xl:text-5xl transition-colors ${
-              isDisabled ? "text-gray-500" : "text-blue-400"
-            }`}
-          />
-        </div>
-
-        {/* Dynamic button text based on mode and state */}
-        <span
-          className={`transition-colors mt-1 sm:mt-2 text-xs sm:text-sm lg:text-base font-medium text-center px-2 ${
-            isDisabled
-              ? "text-gray-500"
-              : "text-blue-300 group-hover:text-blue-200"
-          }`}
-          style={{ fontFamily: "'Playpen Sans Thai', sans-serif" }}
-        >
-          {gameStyle === "challenge"
-            ? listenCount === 0
-              ? "🔊 Click to hear word"
-              : "🚫 No more listens"
-            : "🔊 Click to hear again"}
-        </span>
-
-        {/* Keyboard shortcut hint */}
-        {!isDisabled && (
-          <span
-            className="transition-colors mt-0.5 sm:mt-1 text-xs text-blue-300/70 group-hover:text-blue-200/70 flex items-center gap-1 px-2 text-center"
-            style={{ fontFamily: "'Playpen Sans Thai', sans-serif" }}
-          >
-            ⌨️ or press{" "}
-            <kbd className="px-1 py-0.5 bg-blue-800/30 rounded text-xs border border-blue-600/30">
-              Shift
-            </kbd>
-          </span>
-        )}
-
-        {/* Listen count indicator for challenge mode */}
-        {gameStyle === "challenge" && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            className="flex items-center mt-0.5 sm:mt-1 text-xs text-blue-300/80"
-            style={{ fontFamily: "'Playpen Sans Thai', sans-serif" }}
-          >
-            <FaClock className="mr-1" />
-            <span>Listens: {listenCount}/1</span>
-          </motion.div>
-        )}
-      </motion.button>
-
-      {/* Word meaning and type - show after hearing in challenge mode or always in practice */}
-      <AnimatePresence>
-        {(gameStyle === "practice" || (gameStyle === "challenge" && listenCount > 0)) && (
-          <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
-            transition={{ delay: 0.2 }}
-            className="mb-3 space-y-2 text-center max-w-lg"
-          >
-            {/* Word Type */}
-            {currentWordObject.type && (
-              <div className="flex items-center justify-center gap-2 text-amber-300">
-                <FaTag className="text-sm" />
-                <span className="text-sm sm:text-base font-medium capitalize">
-                  {currentWordObject.type}
-                </span>
-              </div>
-            )}
-            
-            {/* Word Meaning */}
-            <div className="flex items-center justify-center gap-2 text-green-300">
-              <FaBook className="text-sm" />
-              <span className="text-sm sm:text-base font-medium">
-                {currentWordObject.meaning}
-              </span>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* Status messages for challenge mode */}
-      <AnimatePresence>
-        {gameStyle === "challenge" && isCountingDown && (
-          <motion.p
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
-            className="text-blue-300 text-sm sm:text-base lg:text-lg text-center max-w-xs sm:max-w-sm lg:max-w-md px-2"
-          >
-            ✨ Type your answer now!
-          </motion.p>
-        )}
-      </AnimatePresence>
+      <button type="button" data-testid="speak-button" onClick={handleSpeak} disabled={isDisabled} className="btn short:min-h-11 short:py-1">
+        <PixelIcon name="echo" />
+        {challenge && listenCount >= 1 ? "ฟังซ้ำครบแล้ว" : challenge ? "ฟังซ้ำได้ 1 ครั้ง" : "ฟังอีกครั้ง"}
+        {!isDisabled && <kbd className="hidden font-sans text-sm font-normal text-mist sm:inline">Shift</kbd>}
+      </button>
     </div>
   );
 }

@@ -67,6 +67,7 @@ interface GameState {
 
     // Streak system (current session)
     streakCount: number;
+    correctCount: number; // Correct answers this run; `score` differs in typing mode, where a mistake takes one off
     bestStreak: number;
 
     // Mode-specific statistics (persistent)
@@ -162,6 +163,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     promptText: '',
     incorrectWords: [],
     streakCount: 0,
+    correctCount: 0,
     bestStreak: 0,
     
     // Mode-specific statistics with initial values
@@ -237,6 +239,7 @@ export const useGameStore = create<GameState>((set, get) => ({
         const newStreak = state.streakCount + 1;
         return {
             streakCount: newStreak,
+            correctCount: state.correctCount + 1,
             bestStreak: Math.max(state.bestStreak, newStreak)
         };
     }),
@@ -351,6 +354,7 @@ export const useGameStore = create<GameState>((set, get) => ({
         promptText: '',
         incorrectWords: [],
         streakCount: 0,
+        correctCount: 0,
         bestStreak: 0,
         totalChallengeScore: 0,
         lastScoreCalculation: null,
@@ -383,6 +387,7 @@ export const useGameStore = create<GameState>((set, get) => ({
         promptText: '',
         incorrectWords: [],
         streakCount: 0,
+        correctCount: 0,
         bestStreak: 0, // Reset best streak for new game
         totalChallengeScore: 0,
         lastScoreCalculation: null,
@@ -436,6 +441,7 @@ export const useGameStore = create<GameState>((set, get) => ({
             promptText: '',
             incorrectWords: [],
             streakCount: 0,
+            correctCount: 0,
             bestStreak: 0,
             totalChallengeScore: 0,
             lastScoreCalculation: null,

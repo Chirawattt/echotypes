@@ -1,142 +1,69 @@
 import EchoMode from '@/components/game/modes/EchoMode';
 import TypingMode from '@/components/game/modes/TypingMode';
 import MemoryMode from '@/components/game/modes/MemoryMode';
-import { HeatLevel } from '@/hooks/useOverdriveSystem';
 import { Word } from '@/lib/types';
 
 interface GameModeRendererProps {
     modeId: string;
-    words: Word[];
+    word: Word;
     currentWordIndex: number;
     isTransitioning: boolean;
-    usedSpeakAgain?: boolean; // Prop for Echo mode
-    onSpeak: (text: string, onEnd?: () => void) => SpeechSynthesisUtterance | null;
+    isWrong: boolean;
     gameStyle: 'practice' | 'challenge';
+    // Echo
+    onSpeak: (text: string, onEnd?: () => void) => SpeechSynthesisUtterance | null;
     onTimeUp: () => void;
     speechUtterance: SpeechSynthesisUtterance | null;
     onCountdownChange: (isCountingDown: boolean) => void;
     onTimerReady: (stopTimer: () => void) => void;
     onTimeLeftChange: (timeLeft: number) => void;
+    setSpeakAgainUsed: (used: boolean) => void;
+    // Memory
     isWordVisible: boolean;
-    promptText: string;
-    // Echo mode specific
-    setSpeakAgainUsed: (used: boolean) => void; // Function to set speak again status in parent
-    // Memory mode specific
-    onMemoryTimeUp?: () => void;
-    onMemoryTimeLeftChange?: (timeLeft: number) => void;
-    onMemoryTimerReady?: (stopTimer: () => void) => void;
-    // Nitro energy props for Typing Challenge
-    energy?: number;
-    maxEnergy?: number;
-    isLowEnergy?: boolean;
-    // Overdrive system props for Typing Challenge
-    heatLevel?: HeatLevel;
-    correctWordsCount?: number;
-    isOverdriveTransitioning?: boolean;
-    // Challenge Mode scoring props
-    totalChallengeScore?: number;
-    streakCount?: number;
-    // Point change notification props for Typing Challenge
-    lastScoreChange?: number;
-    scoreChangeCounter?: number;
-    // Debug props for Memory Mode
+    onMemoryTimeUp: () => void;
+    onMemoryTimeLeftChange: (timeLeft: number) => void;
+    onMemoryTimerReady: (stopTimer: () => void) => void;
     ddaLevel?: number;
     viewingTime?: number;
 }
 
-export default function GameModeRenderer({
-    modeId,
-    words,
-    currentWordIndex,
-    isTransitioning,
-    usedSpeakAgain,
-    onSpeak,
-    gameStyle,
-    onTimeUp,
-    speechUtterance,
-    onCountdownChange,
-    onTimerReady,
-    onTimeLeftChange,
-    isWordVisible,
-    promptText,
-    setSpeakAgainUsed,
-    onMemoryTimeUp,
-    onMemoryTimeLeftChange,
-    onMemoryTimerReady,
-    energy,
-    maxEnergy,
-    isLowEnergy,
-    heatLevel,
-    correctWordsCount,
-    totalChallengeScore,
-    streakCount,
-    lastScoreChange,
-    scoreChangeCounter,
-    ddaLevel,
-    viewingTime
-}: GameModeRendererProps) {
-    // Get current word object - create fallback if needed
-    const currentWordObject = words[currentWordIndex] || {
-        word: '',
-        meaning: '',
-        type: '',
-        level: 'a1'
-    };
+export default function GameModeRenderer(props: GameModeRendererProps) {
+    const { modeId, word, currentWordIndex, isTransitioning, gameStyle } = props;
 
     if (modeId === 'echo') {
         return (
             <EchoMode
-                currentWordObject={currentWordObject}
+                currentWordObject={word}
                 isTransitioning={isTransitioning}
-                onSpeak={onSpeak}
+                onSpeak={props.onSpeak}
                 gameStyle={gameStyle}
                 currentWordIndex={currentWordIndex}
-                onTimeUp={onTimeUp}
-                speechUtterance={speechUtterance}
-                onCountdownChange={onCountdownChange}
-                onTimerReady={onTimerReady}
-                onTimeLeftChange={onTimeLeftChange}
-                usedSpeakAgain={usedSpeakAgain}
-                setSpeakAgainUsed={setSpeakAgainUsed}
+                onTimeUp={props.onTimeUp}
+                speechUtterance={props.speechUtterance}
+                onCountdownChange={props.onCountdownChange}
+                onTimerReady={props.onTimerReady}
+                onTimeLeftChange={props.onTimeLeftChange}
+                setSpeakAgainUsed={props.setSpeakAgainUsed}
             />
         );
     }
 
     if (modeId === 'typing') {
-        return (
-            <TypingMode
-                currentWordObject={currentWordObject}
-                currentWordIndex={currentWordIndex}
-                isTransitioning={isTransitioning}
-                gameStyle={gameStyle}
-                energy={energy}
-                maxEnergy={maxEnergy}
-                isLowEnergy={isLowEnergy}
-                heatLevel={heatLevel}
-                correctWordsCount={correctWordsCount}
-                totalChallengeScore={totalChallengeScore}
-                streakCount={streakCount}
-                lastScoreChange={lastScoreChange}
-                scoreChangeCounter={scoreChangeCounter}
-            />
-        );
+        return <TypingMode currentWordObject={word} isTransitioning={isTransitioning} gameStyle={gameStyle} isWrong={props.isWrong} />;
     }
 
     if (modeId === 'memory') {
         return (
             <MemoryMode
-                currentWordObject={currentWordObject}
+                currentWordObject={word}
                 currentWordIndex={currentWordIndex}
-                isWordVisible={isWordVisible}
-                promptText={promptText}
+                isWordVisible={props.isWordVisible}
                 gameStyle={gameStyle}
-                onTimeUp={onMemoryTimeUp || onTimeUp}
-                onTimeLeftChange={onMemoryTimeLeftChange || onTimeLeftChange}
-                onTimerReady={onMemoryTimerReady}
-                ddaLevel={ddaLevel}
-                viewingTime={viewingTime}
-                streakCount={streakCount}
-                totalScore={totalChallengeScore}
+                onTimeUp={props.onMemoryTimeUp}
+                onTimeLeftChange={props.onMemoryTimeLeftChange}
+                onTimerReady={props.onMemoryTimerReady}
+                ddaLevel={props.ddaLevel}
+                viewingTime={props.viewingTime}
             />
         );
     }

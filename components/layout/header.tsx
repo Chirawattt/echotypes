@@ -3,8 +3,7 @@
 import { useRouter } from "next/navigation";
 import { usePathname } from "next/navigation";
 import { useGameStore } from "@/lib/stores/gameStore";
-import { motion, AnimatePresence } from 'framer-motion';
-import { FaArrowLeft, FaUser, FaSignOutAlt, FaGoogle, FaUserCircle, FaTrophy } from 'react-icons/fa';
+import PixelIcon from '@/components/ui/PixelIcon';
 import { useAuth } from '@/providers/AuthContext';
 import Image from 'next/image';
 import { useState, useRef, useEffect } from 'react';
@@ -93,162 +92,68 @@ export default function Header() {
         router.push('/');
     };
 
+    const menuItem = 'flex min-h-11 w-full items-center gap-3 px-4 text-left hover:bg-dusk focus-visible:-outline-offset-4';
+
     return (
-        <header className="w-full flex justify-between items-center py-4 sm:py-6 absolute top-0 left-1/2 transform -translate-x-1/2 z-50 px-4 sm:px-6 max-w-5xl" data-testid="site-header">
+        <header
+            className="absolute inset-x-0 top-0 z-40 flex h-14 items-center justify-between px-2 sm:h-16 sm:px-6"
+            data-testid="site-header"
+        >
+            <button onClick={handleBackClick} aria-label="Back" className="flex min-h-11 min-w-11 items-center justify-center gap-2 px-2 font-medium hover:text-lamp">
+                <PixelIcon name="back" />
+                <span className="hidden sm:inline">กลับ</span>
+            </button>
 
-            {/* Back Button */}
-            <motion.button
-                onClick={handleBackClick}
-                className="flex items-center space-x-2 text-white/70 hover:text-white transition-colors duration-300 group py-3 px-4 -mx-4 rounded-lg hover:bg-white/5"
-                whileHover={{ x: -5 }}
-                whileTap={{ scale: 0.95 }}
-                initial={{ opacity: 0, x: -20 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ duration: 0.6, delay: 0.3 }}
-                aria-label="Back"
-            >
-                <FaArrowLeft className="text-lg group-hover:text-red-400 transition-colors duration-300" />
-                <span
-                    className="text-lg font-medium group-hover:text-red-400 transition-colors duration-300"
-                >
-                    Back
-                </span>
-            </motion.button>
-
-            {/* Logo - Center */}
             <button
-                className="absolute left-1/2 transform -translate-x-1/2 text-3xl opacity-60 cursor-pointer hover:opacity-100 transition-opacity duration-300"
                 onClick={handleHomeClick}
                 title="Go to Home Page"
                 aria-label="Go home"
+                className="absolute left-1/2 min-h-11 -translate-x-1/2 px-2 font-pixel text-3xl leading-none hover:text-lamp"
             >
                 EchoTypes
             </button>
 
-            {/* Authentication Section - Right */}
-            <div className="flex items-center space-x-4">
-                {status === "loading" ? (
-                    <motion.div 
-                        className="w-8 h-8 border-2 border-white/30 border-t-white rounded-full"
-                        animate={{ rotate: 360 }}
-                        transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
-                    />
-                ) : session ? (
-                    <div className="relative" ref={userMenuRef}>
-                        {/* User Avatar - Clickable */}
-                        <motion.button
-                            onClick={() => setShowUserMenu(!showUserMenu)}
-                            className="flex items-center space-x-2 p-1 rounded-full hover:bg-white/10 transition-colors duration-300"
-                            whileHover={{ scale: 1.05 }}
-                            whileTap={{ scale: 0.95 }}
-                            aria-label="User menu"
-                        >
-                            {session.user?.image ? (
-                                <Image
-                                    src={session.user.image}
-                                    alt={session.user?.name || 'User'}
-                                    width={36}
-                                    height={36}
-                                    className="rounded-full border-2 border-white/30 hover:border-white/50 transition-colors duration-300"
-                                />
-                            ) : (
-                                <div className="w-9 h-9 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center border-2 border-white/30 hover:border-white/50 transition-colors duration-300">
-                                    <FaUser className="text-white text-sm" />
-                                </div>
-                            )}
-                        </motion.button>
-
-                        {/* User Dropdown Menu */}
-                        <AnimatePresence>
-                            {showUserMenu && (
-                                <motion.div
-                                    initial={{ opacity: 0, scale: 0.95, y: -10 }}
-                                    animate={{ opacity: 1, scale: 1, y: 0 }}
-                                    exit={{ opacity: 0, scale: 0.95, y: -10 }}
-                                    transition={{ duration: 0.15 }}
-                                    className="absolute top-full right-0 mt-2 w-48 bg-white/95 backdrop-blur-sm rounded-lg shadow-lg border border-white/20 overflow-hidden z-50"
-                                >
-                                    {/* User Info */}
-                                    <div className="px-4 py-3 border-b border-gray-200/20">
-                                        <p 
-                                            className="text-gray-800 font-medium text-sm"
-                                        >
-                                            {session.user?.name || 'User'}
-                                        </p>
-                                        <p className="text-gray-600 text-xs mt-1">
-                                            {session.user?.email}
-                                        </p>
-                                    </div>
-
-                                    {/* Menu Items */}
-                                    <div className="py-1">
-                                        <button
-                                            onClick={() => {
-                                                setShowUserMenu(false);
-                                                router.push('/profile');
-                                            }}
-                                            className="w-full flex items-center space-x-3 px-4 py-2 text-gray-700 hover:bg-blue-50 hover:text-blue-600 transition-colors duration-200 text-left"
-                                        >
-                                            <FaUserCircle className="text-sm" />
-                                            <span 
-                                                className="text-sm font-medium"
-                                            >
-                                                Profile
-                                            </span>
-                                        </button>
-                                        <button
-                                            onClick={() => {
-                                                setShowUserMenu(false);
-                                                router.push('/leaderboard');
-                                            }}
-                                            className="w-full flex items-center space-x-3 px-4 py-2 text-gray-700 hover:bg-yellow-50 hover:text-yellow-600 transition-colors duration-200 text-left"
-                                        >
-                                            <FaTrophy className="text-sm" />
-                                            <span 
-                                                className="text-sm font-medium"
-                                            >
-                                                Leaderboard
-                                            </span>
-                                        </button>
-                                        <button
-                                            onClick={() => {
-                                                setShowUserMenu(false);
-                                                signOut();
-                                            }}
-                                            className="w-full flex items-center space-x-3 px-4 py-2 text-gray-700 hover:bg-red-50 hover:text-red-600 transition-colors duration-200 text-left"
-                                        >
-                                            <FaSignOutAlt className="text-sm" />
-                                            <span 
-                                                className="text-sm font-medium"
-                                            >
-                                                Sign Out
-                                            </span>
-                                        </button>
-                                    </div>
-                                </motion.div>
-                            )}
-                        </AnimatePresence>
-                    </div>
-                ) : (
-                    /* Login Button */
-                    <motion.button
-                        onClick={signIn}
-                        className="flex items-center space-x-2 bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white py-2 px-4 rounded-lg transition-all duration-300 shadow-lg hover:shadow-blue-500/25"
-                        whileHover={{ scale: 1.05 }}
-                        whileTap={{ scale: 0.95 }}
-                        initial={{ opacity: 0, x: 20 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        transition={{ duration: 0.6, delay: 0.3 }}
+            {status === "loading" ? (
+                <span className="size-9 bg-dusk" aria-hidden="true" />
+            ) : session ? (
+                <div className="relative" ref={userMenuRef}>
+                    <button
+                        onClick={() => setShowUserMenu(!showUserMenu)}
+                        aria-label="User menu"
+                        aria-expanded={showUserMenu}
+                        className="flex size-11 items-center justify-center hover:text-lamp"
                     >
-                        <FaGoogle className="text-sm" />
-                        <span 
-                            className="text-sm font-medium"
-                        >
-                            Sign In
-                        </span>
-                    </motion.button>
-                )}
-            </div>
+                        {session.user?.image ? (
+                            <Image src={session.user.image} alt={session.user?.name || 'User'} width={36} height={36} className="notch size-9" />
+                        ) : (
+                            <PixelIcon name="user" />
+                        )}
+                    </button>
+
+                    {showUserMenu && (
+                        <div className="panel absolute right-0 top-full w-60 py-2">
+                            <div className="px-4 pb-2">
+                                <p className="truncate font-semibold">{session.user?.name || 'User'}</p>
+                                <p className="truncate text-sm text-mist">{session.user?.email}</p>
+                            </div>
+                            <button className={menuItem} onClick={() => { setShowUserMenu(false); router.push('/profile'); }}>
+                                <PixelIcon name="user" className="size-5" />Profile
+                            </button>
+                            <button className={menuItem} onClick={() => { setShowUserMenu(false); router.push('/leaderboard'); }}>
+                                <PixelIcon name="trophy" className="size-5" />Leaderboard
+                            </button>
+                            <button className={menuItem} onClick={() => { setShowUserMenu(false); signOut(); }}>
+                                <PixelIcon name="exit" className="size-5" />Sign Out
+                            </button>
+                        </div>
+                    )}
+                </div>
+            ) : (
+                <button onClick={signIn} className="flex min-h-11 items-center gap-2 px-2 font-medium hover:text-lamp">
+                    <PixelIcon name="user" className="size-6 sm:hidden" />
+                    <span className="sr-only sm:not-sr-only">เข้าสู่ระบบ</span>
+                </button>
+            )}
         </header>
     );
-} 
+}

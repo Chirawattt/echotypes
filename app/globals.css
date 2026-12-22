@@ -1,267 +1,126 @@
 @import "tailwindcss";
-@import "tw-animate-css"; 
-
-@custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: 'Playpen Sans Thai', sans-serif;
-  --font-mono: 'Playpen Sans Thai', sans-serif;
-  --font-caveat-brush: 'Playpen Sans Thai', sans-serif;
-  --color-sidebar-ring: var(--sidebar-ring);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar: var(--sidebar);
-  --color-chart-5: var(--chart-5);
-  --color-chart-4: var(--chart-4);
-  --color-chart-3: var(--chart-3);
-  --color-chart-2: var(--chart-2);
-  --color-chart-1: var(--chart-1);
-  --color-ring: var(--ring);
-  --color-input: var(--input);
-  --color-border: var(--border);
-  --color-destructive: var(--destructive);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-accent: var(--accent);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-muted: var(--muted);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-secondary: var(--secondary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-primary: var(--primary);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-popover: var(--popover);
-  --color-card-foreground: var(--card-foreground);
-  --color-card: var(--card);
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  --font-sans: var(--font-k2d), sans-serif;
+  --font-pixel: var(--font-jersey), var(--font-k2d), sans-serif;
+
+  --color-night: #1b1a3a;
+  --color-dusk: #2a2a5c;
+  --color-rail: #3d3f7d;
+  --color-paper: #fff3cf;
+  --color-mist: #cfcaf0; /* secondary text, only on night or dusk panels */
+  --color-lamp: #ffd98a;
+  --color-ember: #f2a65a;
+  --color-brick: #ff9a7d;
+  --color-leaf: #9cc47a;
+  --color-soot: #3a1f2b;
 }
 
-:root {
-  --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.129 0.042 264.695);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.129 0.042 264.695);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.129 0.042 264.695);
-  --primary: oklch(0.208 0.042 265.755);
-  --primary-foreground: oklch(0.984 0.003 247.858);
-  --secondary: oklch(0.968 0.007 247.896);
-  --secondary-foreground: oklch(0.208 0.042 265.755);
-  --muted: oklch(0.968 0.007 247.896);
-  --muted-foreground: oklch(0.554 0.046 257.417);
-  --accent: oklch(0.968 0.007 247.896);
-  --accent-foreground: oklch(0.208 0.042 265.755);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.929 0.013 255.508);
-  --input: oklch(0.929 0.013 255.508);
-  --ring: oklch(0.704 0.04 256.788);
-  --chart-1: oklch(0.646 0.222 41.116);
-  --chart-2: oklch(0.6 0.118 184.704);
-  --chart-3: oklch(0.398 0.07 227.392);
-  --chart-4: oklch(0.828 0.189 84.429);
-  --chart-5: oklch(0.769 0.188 70.08);
-  --sidebar: oklch(0.984 0.003 247.858);
-  --sidebar-foreground: oklch(0.129 0.042 264.695);
-  --sidebar-primary: oklch(0.208 0.042 265.755);
-  --sidebar-primary-foreground: oklch(0.984 0.003 247.858);
-  --sidebar-accent: oklch(0.968 0.007 247.896);
-  --sidebar-accent-foreground: oklch(0.208 0.042 265.755);
-  --sidebar-border: oklch(0.929 0.013 255.508);
-  --sidebar-ring: oklch(0.704 0.04 256.788);
+/* one pixel missing from each corner */
+@utility notch {
+  clip-path: polygon(0 4px, 4px 4px, 4px 0, calc(100% - 4px) 0, calc(100% - 4px) 4px, 100% 4px, 100% calc(100% - 4px), calc(100% - 4px) calc(100% - 4px), calc(100% - 4px) 100%, 4px 100%, 4px calc(100% - 4px), 0 calc(100% - 4px));
 }
 
-.dark {
-  --background: oklch(0.129 0.042 264.695);
-  --foreground: oklch(0.984 0.003 247.858);
-  --card: oklch(0.208 0.042 265.755);
-  --card-foreground: oklch(0.984 0.003 247.858);
-  --popover: oklch(0.208 0.042 265.755);
-  --popover-foreground: oklch(0.984 0.003 247.858);
-  --primary: oklch(0.929 0.013 255.508);
-  --primary-foreground: oklch(0.208 0.042 265.755);
-  --secondary: oklch(0.279 0.041 260.031);
-  --secondary-foreground: oklch(0.984 0.003 247.858);
-  --muted: oklch(0.279 0.041 260.031);
-  --muted-foreground: oklch(0.704 0.04 256.788);
-  --accent: oklch(0.279 0.041 260.031);
-  --accent-foreground: oklch(0.984 0.003 247.858);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.551 0.027 264.364);
-  --chart-1: oklch(0.488 0.243 264.376);
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: oklch(0.627 0.265 303.9);
-  --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: oklch(0.208 0.042 265.755);
-  --sidebar-foreground: oklch(0.984 0.003 247.858);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.984 0.003 247.858);
-  --sidebar-accent: oklch(0.279 0.041 260.031);
-  --sidebar-accent-foreground: oklch(0.984 0.003 247.858);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.551 0.027 264.364);
-}
-
-
-/* Custom Scrollbar Styles */
-.custom-scrollbar::-webkit-scrollbar {
-  width: 8px;
-}
-
-.custom-scrollbar::-webkit-scrollbar-track {
-  background: rgba(255, 255, 255, 0.05);
-  border-radius: 10px;
-  margin: 8px 0;
-  box-shadow: inset 0 0 3px rgba(0, 0, 0, 0.3);
-}
-
-.custom-scrollbar::-webkit-scrollbar-thumb {
-  background: linear-gradient(45deg, rgba(255, 255, 255, 0.25), rgba(255, 255, 255, 0.15));
-  border-radius: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  transition: all 0.3s ease;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
-}
-
-.custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: linear-gradient(45deg, rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0.25));
-  border-color: rgba(255, 255, 255, 0.2);
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.4);
-  transform: scale(1.1);
-}
-
-.custom-scrollbar::-webkit-scrollbar-thumb:active {
-  background: linear-gradient(45deg, rgba(255, 255, 255, 0.4), rgba(255, 255, 255, 0.3));
-}
-
-/* สไตล์สำหรับ Firefox */
-.custom-scrollbar {
-  scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.25) rgba(255, 255, 255, 0.05);
-}
-
-.custom-scrollbar-preline::-webkit-scrollbar {
-  width: 10px; /* ความกว้างของ scrollbar */
-  height: 10px; /* ความสูงของ scrollbar */
-}
-.custom-scrollbar-preline::-webkit-scrollbar-thumb {
-  background-color: #d9d9d9; /* สีของ thumb */
-  border-radius: 4px; /* มุมโค้งของ thumb */
-}
-.custom-scrollbar-preline::-webkit-scrollbar-track {
-  background-color: #272727; /* สีของ track */
-  border-radius: 4px; /* มุมโค้งของ track */
-}
-
+/* phones once the browser toolbars have taken their share */
+@custom-variant short (@media (max-width: 760px) and (max-height: 720px));
 
 @layer base {
-  * {
-    @apply border-border outline-ring/50;
-    font-family: 'Playpen Sans Thai', sans-serif;
+  html {
+    color-scheme: dark;
+    scrollbar-color: var(--color-rail) var(--color-night);
   }
+  /* Flat sky under the canvas; it is also the whole backdrop when WebGL is missing. */
   body {
-    @apply bg-background text-foreground;
-    font-family: 'Playpen Sans Thai', sans-serif;
+    background: var(--color-dusk);
+    color: var(--color-paper);
+    line-height: 1.6;
+    caret-color: var(--color-lamp);
+  }
+  ::selection {
+    background: var(--color-ember);
+    color: var(--color-night);
+  }
+  button,
+  a {
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+  :focus-visible {
+    outline: 4px solid var(--color-lamp);
+    outline-offset: 4px;
   }
 }
 
-/* Virtual Keyboard Custom Styling */
-.my-keyboard-theme {
-  background: rgba(15, 23, 42, 0.95) !important;
-  border-radius: 1rem !important;
-  padding: 1.5rem !important;
-  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.4), 0 10px 10px -5px rgba(0, 0, 0, 0.2) !important;
-  backdrop-filter: blur(10px) !important;
-  border: 1px solid rgba(255, 255, 255, 0.1) !important;
-  max-width: 100vw !important;
+@layer components {
+  /* clip-path would cut an outer focus ring, so notched controls draw it inside */
+  .btn {
+    @apply notch inline-flex min-h-12 items-center justify-center gap-3 bg-dusk px-6 py-2 font-semibold text-paper;
+  }
+  .btn:hover:not(:disabled) {
+    background: var(--color-rail);
+  }
+  .btn:active:not(:disabled) {
+    transform: translateY(4px);
+  }
+  .btn:disabled {
+    opacity: 0.6;
+  }
+  .btn:focus-visible {
+    outline-offset: -8px;
+  }
+  .btn-go {
+    background: var(--color-lamp);
+    color: var(--color-night);
+  }
+  .btn-go:hover:not(:disabled) {
+    background: var(--color-paper);
+  }
+  .btn-go:focus-visible {
+    outline-color: var(--color-night);
+  }
+
+  .panel {
+    @apply notch bg-night;
+  }
+
+  /* --n is the number of letters, so long words shrink instead of overflowing */
+  .word {
+    font-family: var(--font-pixel);
+    font-size: min(184px, 14vw, 24vh, calc(205vw / var(--n, 7)));
+    line-height: 0.95;
+    letter-spacing: 0.03em;
+    white-space: pre;
+  }
+  @media (max-width: 760px) {
+    .word {
+      font-size: min(100px, 13vh, calc(205vw / var(--n, 7)));
+    }
+  }
+
+  /* dark halo so text stays readable when smoke or a tree passes behind it */
+  .halo {
+    text-shadow: 0 0 4px var(--color-night), 0 0 10px var(--color-night);
+  }
+
+  .cursor-blink {
+    animation: blink 1s steps(2) infinite;
+  }
 }
 
-.my-keyboard-theme .hg-button {
-  background: rgba(30, 41, 59, 0.8) !important;
-  color: white !important;
-  border: 1px solid rgba(255, 255, 255, 0.1) !important;
-  border-radius: 0.75rem !important;
-  font-size: 18px !important;
-  font-weight: 600 !important;
-  transition: all 0.2s ease !important;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2) !important;
-  min-height: 50px !important;
-  padding: 8px 12px !important;
+@keyframes blink {
+  50% {
+    opacity: 0.25;
+  }
 }
 
-.my-keyboard-theme .hg-button:hover {
-  background: rgba(59, 130, 246, 0.8) !important;
-  transform: translateY(-1px) !important;
-  box-shadow: 0 4px 8px rgba(59, 130, 246, 0.3) !important;
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }
-
-.my-keyboard-theme .hg-button:active {
-  background: rgba(29, 78, 216, 0.9) !important;
-  transform: translateY(0px) !important;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2) !important;
-}
-
-.my-keyboard-theme .hg-button.hg-activeButton {
-  background: rgba(16, 185, 129, 0.8) !important;
-  color: white !important;
-}
-
-/* Special keys styling */
-.my-keyboard-theme .hg-button.hg-functionBtn {
-  background: rgba(168, 85, 247, 0.8) !important;
-  color: white !important;
-  font-size: 16px !important;
-}
-
-.my-keyboard-theme .hg-button.hg-functionBtn:hover {
-  background: rgba(147, 51, 234, 0.9) !important;
-}
-
-/* Enter Button - Large and prominent */
-.my-keyboard-theme .hg-enter-button {
-  background: rgba(34, 197, 94, 0.9) !important;
-  color: white !important;
-  font-size: 16px !important;
-  font-weight: 700 !important;
-  min-height: 60px !important;
-  flex-grow: 2 !important;
-  border: 2px solid rgba(34, 197, 94, 0.6) !important;
-}
-
-.my-keyboard-theme .hg-enter-button:hover {
-  background: rgba(22, 163, 74, 1) !important;
-  transform: translateY(-2px) !important;
-  box-shadow: 0 6px 12px rgba(34, 197, 94, 0.4) !important;
-}
-
-.my-keyboard-theme .hg-enter-button:active {
-  background: rgba(21, 128, 61, 1) !important;
-  transform: translateY(0px) !important;
-}
-
-/* Space Button - Wide */
-.my-keyboard-theme .hg-space-button {
-  background: rgba(71, 85, 105, 0.8) !important;
-  color: white !important;
-  font-size: 16px !important;
-  font-weight: 600 !important;
-  min-height: 60px !important;
-  flex-grow: 3 !important;
-}
-
-.my-keyboard-theme .hg-space-button:hover {
-  background: rgba(51, 65, 85, 0.9) !important;
-}
-
-

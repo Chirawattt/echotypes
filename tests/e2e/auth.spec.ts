@@ -45,7 +45,7 @@ test.describe('Authentication Flow', () => {
       route.fulfill({
         status: 200,
         contentType: 'application/json',
-        body: JSON.stringify({ user: null, expires: new Date(Date.now() - 1000).toISOString() })
+        body: '{}' // what next-auth returns when nobody is signed in
       });
     });
   await page.goto('/');
