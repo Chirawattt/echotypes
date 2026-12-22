@@ -72,6 +72,51 @@ test.describe('Night train redesign', () => {
     await startRun(page, '/play/echo/dda/play?style=challenge');
   });
 
+  test('a missed word comes back, and getting it right returns the heart', async ({ page }) => {
+    test.setTimeout(60000);
+    await page.route('**/api/words**', (route) => {
+      const words = Array.from({ length: 30 }, (_, id) => ({ id, word: ['garden', 'window', 'people', 'summer', 'market', 'bridge'][id % 6] + 'abcde'[Math.floor(id / 6)], type: 'n.', meaning: 'ความหมาย', level: 'a1' }));
+      return route.fulfill({ json: { words, count: 30, level: 'a1' } });
+    });
+    const input = await startRun(page, '/play/memory/dda/play?style=practice&level=1');
+    await input.fill('wrong');
+    await input.press('Enter');
+    await expect(page.getByRole('img', { name: 'เหลือหัวใจ 2 จาก 3' })).toBeVisible();
+    const missed = (await page.getByText(/คำนี้คือ/).innerText()).replace('คำนี้คือ ', '');
+    for (let i = 0; i < 5; i++) {
+      const shown = page.locator('p.word');
+      await expect(input).toBeDisabled();
+      await expect(shown).toBeVisible();
+      const word = (await shown.innerText()).trim();
+      await expect(input).toBeEnabled({ timeout: 5000 });
+      if (word === missed) await expect(page.getByText('เคยพลาดคำนี้ ตอบถูกได้หัวใจคืน')).toBeVisible();
+      await input.fill(word);
+      await input.press('Enter');
+      await expect(page.getByText('ถูกต้อง', { exact: true })).toBeVisible();
+      if (word === missed) {
+        await expect(page.getByRole('img', { name: 'เหลือหัวใจ 3 จาก 3' })).toBeVisible();
+        return;
+      }
+      await expect(page.getByText('ถูกต้อง', { exact: true })).toBeHidden();
+    }
+    throw new Error(`${missed} never came back`);
+  });
+
+  test('a run can start from the furthest station reached in that mode', async ({ page }) => {
+    await serveWord(page, 'kitchen');
+    await page.goto('/play/echo/dda');
+    await expect(page.getByRole('radio', { name: 'A2' })).toBeDisabled();
+    await page.evaluate(() => localStorage.setItem('echotypes-reached-echo', '3'));
+    await page.reload();
+    await expect(page.getByRole('radio', { name: 'B1' })).toBeChecked();
+    await expect(page.getByRole('radio', { name: 'B2' })).toBeDisabled();
+    const request = page.waitForRequest(/api\/words.*b1/);
+    await page.getByRole('button', { name: 'เริ่มเล่น' }).click();
+    await expect(page).toHaveURL(/level=3/);
+    await request;
+    await expect(page.getByText('Level B1')).toBeAttached({ timeout: 25000 });
+  });
+
   // The last two are what is left of the screen under real browser toolbars.
   for (const [width, height] of [[375, 812], [375, 635], [360, 640]]) {
     for (const word of ['kitchen', 'take responsibility for']) {

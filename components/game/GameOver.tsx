@@ -4,11 +4,9 @@ import { useGameStore } from "@/lib/stores/gameStore";
 import PixelIcon from "@/components/ui/PixelIcon";
 import { findMode } from "@/lib/modes";
 import { playWord } from "@/lib/wordAudio";
-import { Word } from "@/lib/types";
 
-export default function GameOver({ modeId, words, handleRestartGame, handleHomeNavigation, gameStyle, totalChallengeScore, sessionBestStreak, bestWpmAllStyles, bestStreakAllStyles, timeSpent }: {
+export default function GameOver({ modeId, handleRestartGame, handleHomeNavigation, gameStyle, totalChallengeScore, sessionBestStreak, bestWpmAllStyles, bestStreakAllStyles, timeSpent }: {
     modeId: string;
-    words: Word[];
     handleRestartGame: () => void;
     handleHomeNavigation?: () => void;
     gameStyle?: 'practice' | 'challenge';
@@ -110,8 +108,7 @@ export default function GameOver({ modeId, words, handleRestartGame, handleHomeN
                 <section className="panel mt-6 p-5 sm:p-8">
                     <h2 className="text-2xl font-semibold">คำที่พลาดรอบนี้</h2>
                     <ul className="mt-3 divide-y-4 divide-dusk">
-                        {incorrectWords.map(({ correct, incorrect }, i) => {
-                            const meaning = words.find((w) => w.word === correct)?.meaning;
+                        {incorrectWords.map(({ correct, incorrect, meaning }, i) => {
                             return (
                                 <li key={i} className="flex items-center gap-4 py-3">
                                     <button onClick={() => playWord(correct)} aria-label={`ฟังคำว่า ${correct}`} className="btn size-12 shrink-0 px-0">

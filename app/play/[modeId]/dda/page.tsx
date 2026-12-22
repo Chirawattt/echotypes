@@ -1,16 +1,17 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useParams } from "next/navigation";
 import { useSession } from "next-auth/react";
 import PixelIcon from "@/components/ui/PixelIcon";
-import { findMode, type ModeId } from "@/lib/modes";
+import { findMode, LEVELS, type ModeId } from "@/lib/modes";
+import { getReachedLevel } from "@/lib/reachedLevel";
 
 const GUIDE: Record<ModeId, { english: string; steps: string[] }> = {
   echo: {
     english: "Listen and type what you hear",
-    steps: ["ฟังเสียงคำศัพท์ ใส่หูฟังจะได้ยินชัดขึ้น", "พิมพ์คำที่ได้ยิน ตัวพิมพ์เล็กหรือใหญ่ก็ได้", "คำที่พลาดจะรอให้ทบทวนตอนจบรอบ"],
+    steps: ["ฟังเสียงคำศัพท์ ใส่หูฟังจะได้ยินชัดขึ้น", "พิมพ์คำที่ได้ยิน ตัวพิมพ์เล็กหรือใหญ่ก็ได้", "คำที่พลาดจะกลับมาให้แก้มือ ตอบถูกได้หัวใจคืน"],
   },
   typing: {
     english: "Fast typing practice with accuracy tracking",
@@ -18,7 +19,7 @@ const GUIDE: Record<ModeId, { english: string; steps: string[] }> = {
   },
   memory: {
     english: "Test your vocabulary retention skills",
-    steps: ["ดูคำที่ขึ้นมาแวบเดียว", "พอคำหายไป ให้พิมพ์จากความจำ", "คำที่พลาดจะรอให้ทบทวนตอนจบรอบ"],
+    steps: ["ดูคำที่ขึ้นมาแวบเดียว", "พอคำหายไป ให้พิมพ์จากความจำ", "คำที่พลาดจะกลับมาให้แก้มือ ตอบถูกได้หัวใจคืน"],
   },
 };
 
@@ -45,6 +46,14 @@ export default function DDAPreGamePage() {
   const { data: session, status } = useSession();
   const [style, setStyle] = useState<(typeof STYLES)[number]["id"]>("challenge");
   const [time, setTime] = useState("unlimited");
+  const [reached, setReached] = useState(1);
+  const [level, setLevel] = useState(1);
+
+  // Only the browser knows this, so it arrives after the first render
+  useEffect(() => {
+    setReached(getReachedLevel(modeId));
+    setLevel(getReachedLevel(modeId));
+  }, [modeId]);
 
   const mode = findMode(modeId);
   if (!mode) {
@@ -59,7 +68,7 @@ export default function DDAPreGamePage() {
   const picksTime = mode.id === "typing" && style === "practice";
   const start = (e: React.FormEvent) => {
     e.preventDefault();
-    router.push(`/play/${mode.id}/dda/play?style=${style}${picksTime ? `&time=${time}` : ""}`);
+    router.push(`/play/${mode.id}/dda/play?style=${style}${picksTime ? `&time=${time}` : ""}${level > 1 ? `&level=${level}` : ""}`);
   };
 
   return (
@@ -105,6 +114,22 @@ export default function DDAPreGamePage() {
               </div>
             </fieldset>
           )}
+
+          <fieldset className="mt-5" aria-describedby="station-hint">
+            <legend className="mb-3 text-lg font-semibold">สถานีเริ่ม</legend>
+            <div className="grid grid-cols-6 gap-2">
+              {LEVELS.map((name, i) => {
+                const locked = i + 1 > reached;
+                return (
+                  <label key={name} className={locked ? "block cursor-not-allowed py-2.5 text-center font-pixel text-2xl leading-none text-mist" : `${choice} py-2.5 text-center font-pixel text-2xl leading-none`}>
+                    <input type="radio" name="level" value={i + 1} checked={level === i + 1} disabled={locked} onChange={() => setLevel(i + 1)} className="sr-only" />
+                    {name}
+                  </label>
+                );
+              })}
+            </div>
+            <p id="station-hint" className="mt-2 text-mist">{reached < 6 ? "ไปถึงสถานีไหน รอบหน้าเริ่มจากสถานีนั้นได้" : "คุณไปถึงครบทุกสถานีแล้ว"}</p>
+          </fieldset>
 
           <button type="submit" className="btn btn-go mt-6 min-h-14 w-full text-xl">เริ่มเล่น</button>
           {!session && status !== "loading" && (

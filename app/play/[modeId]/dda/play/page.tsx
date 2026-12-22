@@ -22,6 +22,7 @@ import { shouldOfferC2Completion } from '@/lib/ddaWords';
 import { useGameStore } from '@/lib/stores/gameStore';
 import { useSceneStore } from '@/lib/stores/sceneStore';
 import { findMode } from '@/lib/modes';
+import { saveReachedLevel, toLevel } from '@/lib/reachedLevel';
 
 function DDAGamePlayPageContent() {
     const params = useParams();
@@ -52,12 +53,18 @@ function DDAGamePlayPageContent() {
     const gameLogic = useGameLogic({ 
         modeId, 
         gameStyle,
-        selectedTime: selectedTime 
+        selectedTime: selectedTime,
+        startLevel: toLevel(searchParams.get('level'))
     });
     
     const { status, score, energy, maxEnergy, heatLevel, currentDifficultyLevel } = gameLogic;
     const mistakes = useGameStore((s) => s.incorrectWords.length);
     const hasFire = modeId === 'typing' && gameStyle === 'challenge';
+
+    // Reaching a level unlocks it as a starting station
+    useEffect(() => {
+        if (status === 'playing') saveReachedLevel(modeId, currentDifficultyLevel);
+    }, [status, modeId, currentDifficultyLevel]);
 
     // The scene mirrors the run
     useEffect(() => {
@@ -154,7 +161,6 @@ function DDAGamePlayPageContent() {
         return (
             <GameOver
                 modeId={modeId}
-                words={gameLogic.words}
                 handleRestartGame={gameLogic.handleRestartGame}
                 handleHomeNavigation={gameLogic.handleHomeNavigation}
                 gameStyle={gameStyle}

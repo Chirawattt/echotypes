@@ -219,6 +219,8 @@ export default function EchoMode({
     ? `คำนี้คือ ${currentWordObject.word}`
     : challenge && !isCountingDown
     ? "ตั้งใจฟัง เวลาจะเริ่มเมื่อเสียงจบ"
+    : currentWordObject.isRetry
+    ? "เคยพลาดคำนี้ ตอบถูกได้หัวใจคืน"
     : "พิมพ์คำที่ได้ยิน";
 
   return (

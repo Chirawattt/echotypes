@@ -14,7 +14,7 @@ export default function TypingMode({ currentWordObject, isTransitioning, gameSty
     <>
       <Meaning word={currentWordObject} />
       <p className="halo" aria-live="polite">
-        {isWrong ? 'คำที่แล้วยังไม่ตรง ลองคำนี้ต่อได้เลย' : gameStyle === 'challenge' ? 'Keep your energy up!' : 'พิมพ์แล้วกด Enter'}
+        {isWrong ? 'คำที่แล้วยังไม่ตรง ลองคำนี้ต่อได้เลย' : currentWordObject.isRetry ? 'คำที่พลาดกลับมาแล้ว ลองอีกครั้ง' : gameStyle === 'challenge' ? 'Keep your energy up!' : 'พิมพ์แล้วกด Enter'}
       </p>
     </>
   );

@@ -22,6 +22,7 @@ interface UseGameLogicProps {
     modeId: string;
     gameStyle: 'practice' | 'challenge';
     selectedTime?: number | null;
+    startLevel?: number;
 }
 
 interface ScoreRecord {
@@ -30,7 +31,7 @@ interface ScoreRecord {
     wpm?: number;
 }
 
-export function useGameLogic({ modeId, gameStyle, selectedTime }: UseGameLogicProps) {
+export function useGameLogic({ modeId, gameStyle, selectedTime, startLevel = ddaConfig.INITIAL_DIFFICULTY_LEVEL }: UseGameLogicProps) {
     const { data: session } = useSession();
     
     // Extract user ID for dependency array safety - use safer type assertion
@@ -46,7 +47,7 @@ export function useGameLogic({ modeId, gameStyle, selectedTime }: UseGameLogicPr
         totalChallengeScore, lastScoreCalculation, incorrectWords, timeSpent,
 
         // Actions
-        setStatus, setCountdown, setWords, setCurrentWordIndex, setUserInput,
+        setStatus, setCountdown, setWords, setStartLevel, setCurrentWordIndex, setUserInput,
         setScore, setLives, setIsWrong, setIsCorrect, setIsTransitioning,
         setStartTime, setTimeSpent, setCurrentTime, setHighScore,
         setWpm, setIsWordVisible, setPromptText, setTimeLeft,
@@ -227,7 +228,7 @@ export function useGameLogic({ modeId, gameStyle, selectedTime }: UseGameLogicPr
             
             // Reset DDA state first, then get words from cache
             dda.resetDdaState();
-            const sessionWords = getDdaGameSessionWords(ddaConfig.INITIAL_DIFFICULTY_LEVEL);
+            const sessionWords = getDdaGameSessionWords(startLevel);
             
             if (!Array.isArray(sessionWords) || sessionWords.length === 0) {
                 console.error(`❌ No words available for restart`);
@@ -257,7 +258,7 @@ export function useGameLogic({ modeId, gameStyle, selectedTime }: UseGameLogicPr
         if (modeId === 'typing' && gameStyle === 'challenge') {
             nitroEnergy.resetEnergy();
         }
-    }, [gameStyle, modeId, selectedTime, resetGame, setWords, setTimeLeft, dda, scoreUtils, nitroEnergy, resetChallengeScore, resetStreak, setScore, setStatus]);
+    }, [gameStyle, modeId, selectedTime, startLevel, resetGame, setWords, setTimeLeft, dda, scoreUtils, nitroEnergy, resetChallengeScore, resetStreak, setScore, setStatus]);
 
     // Form submit wrapper
     const handleFormSubmit = useCallback((e: React.FormEvent) => {
@@ -325,6 +326,7 @@ export function useGameLogic({ modeId, gameStyle, selectedTime }: UseGameLogicPr
         }
         
         // Force reset critical game state values to prevent contamination
+        setStartLevel(startLevel);
         resetGame(); // This sets status to 'loading' and timeLeft to 60
         
         // Additional explicit resets to ensure clean state
@@ -349,8 +351,7 @@ export function useGameLogic({ modeId, gameStyle, selectedTime }: UseGameLogicPr
             
             try {
                 // DDA mode: Get initial words from database directly, preload cache in background
-                const ddaLevel = ddaConfig.INITIAL_DIFFICULTY_LEVEL;
-                const mappedLevel = mapLevelToFileName(ddaLevel);
+                const mappedLevel = mapLevelToFileName(startLevel);
                 const sessionWords = await getGameSessionWords(mappedLevel, 20);
                 
                 // Preload cache in background (non-blocking)
@@ -407,7 +408,6 @@ export function useGameLogic({ modeId, gameStyle, selectedTime }: UseGameLogicPr
         
         // Initialize DDA system (everything is DDA now)
         dda.resetDdaState();
-        dda.initDifficultyLevelRef.current = ddaConfig.INITIAL_DIFFICULTY_LEVEL;
         inputRef.current?.focus();
 
         return () => {
@@ -418,7 +418,7 @@ export function useGameLogic({ modeId, gameStyle, selectedTime }: UseGameLogicPr
             scoreUtils.cleanup();
         };
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [gameStyle, modeId, selectedTime]); // เจตนาไม่ใส่ hooks objects เพื่อป้องกัน infinite loop
+    }, [gameStyle, modeId, selectedTime, startLevel]); // เจตนาไม่ใส่ hooks objects เพื่อป้องกัน infinite loop
 
 
 

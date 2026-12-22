@@ -245,7 +245,7 @@ export default function MemoryMode({
   return (
     <div className="panel flex w-full max-w-md flex-col items-center gap-3 p-4 short:gap-1 short:p-2">
       <p className="text-lg font-medium" aria-live="polite">
-        {isCorrect ? "ถูกต้อง" : isWrong ? `คำนี้คือ ${currentWordObject.word}` : "พิมพ์คำที่เพิ่งเห็น"}
+        {isCorrect ? "ถูกต้อง" : isWrong ? `คำนี้คือ ${currentWordObject.word}` : currentWordObject.isRetry ? "เคยพลาดคำนี้ ตอบถูกได้หัวใจคืน" : "พิมพ์คำที่เพิ่งเห็น"}
       </p>
       {gameStyle === "challenge" && isTimerActive && <AnswerTimer timeLeft={timeLeft} note="ตอบได้เลย" />}
     </div>

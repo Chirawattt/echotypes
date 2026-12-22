@@ -1,4 +1,4 @@
-import { useRef, useCallback } from 'react';
+import { useCallback } from 'react';
 import { useGameStore } from '@/lib/stores/gameStore';
 import { getDdaGameSessionWords } from '@/lib/ddaWords';
 import { ddaConfig } from '@/lib/ddaConfig';
@@ -13,8 +13,6 @@ export function useDDA({ modeId }: { modeId: string }) {
         setCurrentWordIndex,
         setIsTransitioning // Add this to control main transition state
     } = useGameStore();
-
-    const initDifficultyLevelRef = useRef(ddaConfig.INITIAL_DIFFICULTY_LEVEL);
 
     // Handle DDA performance update with clean transition
     const handleDdaUpdate = useCallback((isCorrect: boolean) => {
@@ -82,9 +80,6 @@ export function useDDA({ modeId }: { modeId: string }) {
         // State
         currentDifficultyLevel,
         performanceScore,
-
-        // Refs
-        initDifficultyLevelRef,
 
         // Functions
         handleDdaUpdate,

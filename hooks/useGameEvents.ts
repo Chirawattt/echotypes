@@ -166,6 +166,7 @@ export function useGameEvents({
             setScore((prev) => prev + 1);
             setIsCorrect(true);
             incrementStreak();
+            if (words[currentWordIndex]?.isRetry) setLives((prev) => Math.min(prev + 1, 3));
         } else {
             playSound(incorrectAudioRef);
             setLives((prev) => prev - 1);

@@ -5,6 +5,7 @@ export interface Word {
     type?: string;
     meaning: string;
     level: string; // CEFR level: 'a1', 'a2', 'b1', 'b2', 'c1', 'c2'
+    isRetry?: boolean; // Missed earlier in this run and back for a second chance
 }
 
 // Game session data for individual game records
