@@ -15,7 +15,7 @@ interface EchoModeProps {
   gameStyle?: "practice" | "challenge";
   currentWordIndex: number;
   onTimeUp?: () => void;
-  speechUtterance?: SpeechSynthesisUtterance | null; // Add this to get onend event
+  spokenCount: number; // Goes up when a word has finished playing
   onCountdownChange?: (isCountingDown: boolean) => void; // Add this to communicate countdown state
   onTimerReady?: (stopTimer: () => void) => void; // Add this to pass stop timer function to parent
   onTimeLeftChange?: (timeLeft: number) => void; // Add this to send current time left to parent
@@ -29,7 +29,7 @@ export default function EchoMode({
   gameStyle = "practice",
   currentWordIndex,
   onTimeUp,
-  speechUtterance,
+  spokenCount,
   onCountdownChange,
   onTimerReady,
   onTimeLeftChange,
@@ -43,6 +43,7 @@ export default function EchoMode({
   // Use refs to avoid stale closure issues
   const timerRef = useRef<NodeJS.Timeout | null>(null);
   const onTimeUpRef = useRef(onTimeUp);
+  const seenCountRef = useRef(spokenCount);
 
   // Update refs when props change
   useEffect(() => {
@@ -137,31 +138,14 @@ export default function EchoMode({
     setSpeakAgainUsed(false); // รีเซ็ต speak again status
   }, [currentWordIndex, setSpeakAgainUsed]);
 
-  // Handle speech end event for challenge mode
+  // In the challenge the clock starts once the word has been heard
   useEffect(() => {
-    if (gameStyle === "challenge" && speechUtterance) {
-      const handleSpeechEnd = () => {
-        setIsCountingDown(true);
-        startTimer();
-
-        // Focus input after countdown starts
-        setTimeout(() => {
-          const inputElement = document.querySelector(
-            'input[type="text"]'
-          ) as HTMLInputElement;
-          if (inputElement) {
-            inputElement.focus();
-          }
-        }, 150);
-      };
-
-      speechUtterance.addEventListener("end", handleSpeechEnd);
-
-      return () => {
-        speechUtterance.removeEventListener("end", handleSpeechEnd);
-      };
-    }
-  }, [gameStyle, speechUtterance, startTimer]);
+    if (spokenCount === seenCountRef.current) return;
+    seenCountRef.current = spokenCount;
+    if (gameStyle !== "challenge" || isTransitioning) return;
+    setIsCountingDown(true);
+    startTimer();
+  }, [spokenCount, gameStyle, isTransitioning, startTimer]);
 
   // Clean up timer on unmount
   useEffect(() => {

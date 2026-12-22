@@ -14,6 +14,7 @@
 
 import React from 'react';
 import { useGameStore } from './stores/gameStore';
+import { stopWord } from './wordAudio';
 
 // Store for tracking audio refs that need to be cleaned up
 const audioRefs: Set<React.RefObject<HTMLAudioElement | null>> = new Set();
@@ -74,9 +75,7 @@ export const globalCleanup = () => {
     // Game state should only be reset when explicitly restarting a game
     
     // Cancel any ongoing speech synthesis
-    if (typeof window !== 'undefined' && window.speechSynthesis) {
-        window.speechSynthesis.cancel();
-    }
+    stopWord();
 
     // Stop all audio elements including countdown audio
     const audioElements = document.querySelectorAll('audio');
@@ -183,9 +182,7 @@ export const cancelAllTimers = () => {
 };
 
 export const cancelSpeechSynthesis = () => {
-    if (typeof window !== 'undefined' && window.speechSynthesis) {
-        window.speechSynthesis.cancel();
-    }
+    stopWord();
 };
 
 export const stopCountdownAudio = () => {

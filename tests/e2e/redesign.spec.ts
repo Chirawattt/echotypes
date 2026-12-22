@@ -50,6 +50,28 @@ test.describe('Night train redesign', () => {
     }
   });
 
+  test('Echo plays the recording and only then starts the clock', async ({ page }) => {
+    await serveWord(page, 'kitchen');
+    const recording = page.waitForResponse('**/words/kitchen.mp3');
+    await page.goto('/play');
+    await page.mouse.click(5, 5);
+    const input = await startRun(page, '/play/echo/dda/play?style=challenge');
+    expect((await recording).status()).toBe(200);
+    await expect(page.locator('#page-main').getByText('ตอบได้เลย')).toBeVisible();
+    await input.fill('kitchen');
+    await input.press('Enter');
+    await expect(page.getByText('ถูกต้อง', { exact: true })).toBeVisible();
+  });
+
+  test('Echo challenge still opens the input when no voice works at all', async ({ page }) => {
+    await page.addInitScript(() => {
+      window.speechSynthesis.speak = () => {}; // never starts, never ends
+    });
+    await serveWord(page, 'kitchen');
+    await page.route('**/words/**', (route) => route.abort());
+    await startRun(page, '/play/echo/dda/play?style=challenge');
+  });
+
   // The last two are what is left of the screen under real browser toolbars.
   for (const [width, height] of [[375, 812], [375, 635], [360, 640]]) {
     for (const word of ['kitchen', 'take responsibility for']) {

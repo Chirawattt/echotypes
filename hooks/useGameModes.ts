@@ -2,13 +2,14 @@ import { useEffect } from 'react';
 import { useGameStore } from '@/lib/stores/gameStore';
 import { Word } from '@/lib/types';
 import { getViewTimeMs } from '@/lib/memoryModeConfig';
+import { preloadWord } from '@/lib/wordAudio';
 
 interface UseGameModesProps {
     modeId: string;
     status: string;
     currentWordIndex: number;
     words: Word[];
-    speak: (text: string, onEnd?: () => void) => SpeechSynthesisUtterance | null;
+    speak: (text: string) => void;
     inputRef: React.RefObject<HTMLInputElement | null>;
     // DDA props for Memory Challenge Mode
     gameStyle?: 'practice' | 'challenge';
@@ -29,6 +30,11 @@ export function useGameModes({
         setIsWordVisible,
         setPromptText
     } = useGameStore();
+
+    // Have the next recording ready before it is needed, the first one during the countdown
+    useEffect(() => {
+        if (modeId === 'echo') preloadWord(words[status === 'playing' ? currentWordIndex + 1 : 0]?.word);
+    }, [modeId, status, currentWordIndex, words]);
 
     // Echo mode speech logic
     useEffect(() => {

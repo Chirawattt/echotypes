@@ -11,9 +11,9 @@ interface GameModeRendererProps {
     isWrong: boolean;
     gameStyle: 'practice' | 'challenge';
     // Echo
-    onSpeak: (text: string, onEnd?: () => void) => SpeechSynthesisUtterance | null;
+    onSpeak: (text: string) => void;
     onTimeUp: () => void;
-    speechUtterance: SpeechSynthesisUtterance | null;
+    spokenCount: number;
     onCountdownChange: (isCountingDown: boolean) => void;
     onTimerReady: (stopTimer: () => void) => void;
     onTimeLeftChange: (timeLeft: number) => void;
@@ -39,7 +39,7 @@ export default function GameModeRenderer(props: GameModeRendererProps) {
                 gameStyle={gameStyle}
                 currentWordIndex={currentWordIndex}
                 onTimeUp={props.onTimeUp}
-                speechUtterance={props.speechUtterance}
+                spokenCount={props.spokenCount}
                 onCountdownChange={props.onCountdownChange}
                 onTimerReady={props.onTimerReady}
                 onTimeLeftChange={props.onTimeLeftChange}

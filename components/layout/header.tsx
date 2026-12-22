@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useGameStore } from "@/lib/stores/gameStore";
 import PixelIcon from '@/components/ui/PixelIcon';
 import { useAuth } from '@/providers/AuthContext';
+import { stopWord, unlockWordAudio } from '@/lib/wordAudio';
 import Image from 'next/image';
 import { useState, useRef, useEffect } from 'react';
 
@@ -30,6 +31,15 @@ export default function Header() {
         };
     }, []);
 
+    // The header is on every page, so the tap that starts an Echo run already wakes the audio
+    const isEcho = pathname?.startsWith('/play/echo');
+    useEffect(() => {
+        if (!isEcho) return;
+        const events = ['pointerup', 'touchend', 'keydown'];
+        events.forEach((event) => document.addEventListener(event, unlockWordAudio));
+        return () => events.forEach((event) => document.removeEventListener(event, unlockWordAudio));
+    }, [isEcho]);
+
     // Do not render header on the home page
     if (pathname === '/') {
         return null;
@@ -52,9 +62,7 @@ export default function Header() {
         }
         
         // Cancel any pending speech
-        if (typeof window !== 'undefined' && window.speechSynthesis) {
-            window.speechSynthesis.cancel();
-        }
+        stopWord();
         
         // Reset all game state
         globalCleanup();
@@ -81,9 +89,7 @@ export default function Header() {
         }
         
         // Cancel any pending speech
-        if (typeof window !== 'undefined' && window.speechSynthesis) {
-            window.speechSynthesis.cancel();
-        }
+        stopWord();
         
         // Reset all game state
         globalCleanup();

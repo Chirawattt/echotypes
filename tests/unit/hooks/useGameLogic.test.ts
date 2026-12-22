@@ -37,7 +37,7 @@ const mockAudioHooks = {
 const mockSpeechHooks = {
   speak: jest.fn(),
   cancelSpeech: jest.fn(),
-  currentUtteranceRef: { current: null },
+  spokenCount: 0,
 };
 
 const mockDDAHooks = {

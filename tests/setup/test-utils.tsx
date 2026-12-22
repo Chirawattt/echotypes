@@ -71,7 +71,7 @@ export const createMockAudioHooks = () => ({
 export const createMockSpeechHooks = () => ({
   speak: jest.fn(),
   cancelSpeech: jest.fn(),
-  currentUtteranceRef: { current: null }
+  spokenCount: 0
 });
 
 // Wait for async operations in tests

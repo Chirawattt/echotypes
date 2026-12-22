@@ -3,6 +3,7 @@ import { useRouter } from "next/navigation";
 import { useGameStore } from "@/lib/stores/gameStore";
 import PixelIcon from "@/components/ui/PixelIcon";
 import { findMode } from "@/lib/modes";
+import { playWord } from "@/lib/wordAudio";
 import { Word } from "@/lib/types";
 
 export default function GameOver({ modeId, words, handleRestartGame, handleHomeNavigation, gameStyle, totalChallengeScore, sessionBestStreak, bestWpmAllStyles, bestStreakAllStyles, timeSpent }: {
@@ -70,14 +71,6 @@ export default function GameOver({ modeId, words, handleRestartGame, handleHomeN
         [gameStyle === 'challenge' ? 'คะแนนดีที่สุด' : modeId === 'typing' ? 'ความเร็วดีที่สุด' : 'จำนวนคำดีที่สุด', best],
     ];
 
-    const speak = (text: string) => {
-        window.speechSynthesis.cancel();
-        const utterance = new SpeechSynthesisUtterance(text);
-        utterance.lang = 'en-US';
-        utterance.rate = 0.8;
-        window.speechSynthesis.speak(utterance);
-    };
-
     return (
         <main id="page-main" className="mx-auto min-h-dvh w-full max-w-5xl px-4 pb-10 pt-20">
             <h1 className="font-pixel text-5xl leading-none text-lamp sm:text-7xl">Game Complete!</h1>
@@ -121,7 +114,7 @@ export default function GameOver({ modeId, words, handleRestartGame, handleHomeN
                             const meaning = words.find((w) => w.word === correct)?.meaning;
                             return (
                                 <li key={i} className="flex items-center gap-4 py-3">
-                                    <button onClick={() => speak(correct)} aria-label={`ฟังคำว่า ${correct}`} className="btn size-12 shrink-0 px-0">
+                                    <button onClick={() => playWord(correct)} aria-label={`ฟังคำว่า ${correct}`} className="btn size-12 shrink-0 px-0">
                                         <PixelIcon name="echo" />
                                     </button>
                                     <div className="min-w-0 break-words">

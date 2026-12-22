@@ -215,7 +215,7 @@ function DDAGamePlayPageContent() {
                     isWordVisible={gameLogic.isWordVisible}
                     onSpeak={gameLogic.speak}
                     onTimeUp={gameLogic.handleEchoTimeUp}
-                    speechUtterance={gameLogic.currentUtteranceRef.current}
+                    spokenCount={gameLogic.spokenCount}
                     onCountdownChange={gameLogic.setIsEchoCountingDown}
                     onTimerReady={gameLogic.handleEchoTimerReady}
                     onTimeLeftChange={gameLogic.handleEchoTimeLeftChange}

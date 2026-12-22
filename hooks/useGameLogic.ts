@@ -777,7 +777,7 @@ export function useGameLogic({ modeId, gameStyle, selectedTime }: UseGameLogicPr
 
         // Refs
         inputRef,
-        currentUtteranceRef: speech.currentUtteranceRef,
+        spokenCount: speech.spokenCount,
         echoStopTimerRef: timers.echoStopTimerRef,
         scoreBreakdownTimerRef: scoreUtils.scoreBreakdownTimerRef,
         keypressAudioRef: audio.keypressAudioRef,
