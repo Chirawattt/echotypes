@@ -186,6 +186,42 @@ test.describe('Night train redesign', () => {
     expect(await plays('/incorrect')).toHaveLength(1);
   });
 
+  test('music starts after 3 seconds, fades in to 80%, follows the setting and stays out of Echo runs', async ({ page }) => {
+    test.setTimeout(90000);
+    await page.addInitScript(() => {
+      const connect = AudioNode.prototype.connect;
+      AudioNode.prototype.connect = function (this: AudioNode, ...args: unknown[]) {
+        if (this instanceof GainNode && !('music' in window)) Object.assign(window, { music: this });
+        return (connect as (...a: unknown[]) => AudioNode).apply(this, args);
+      } as typeof connect;
+    });
+    const level = () => page.evaluate(() => (window as unknown as { music?: GainNode }).music?.gain.value ?? -1);
+    await serveWord(page, 'kitchen');
+    const song = page.waitForResponse(/music\/train-tunnel/);
+    await page.goto('/');
+    await page.waitForTimeout(1500);
+    expect(await level()).toBe(-1); // too early
+    expect((await song).ok()).toBe(true);
+    await page.mouse.click(5, 300); // sound is locked until the first tap
+    await expect.poll(level).toBeGreaterThan(0);
+    expect(await level()).toBeLessThan(0.4);
+    await expect.poll(level, { timeout: 15000 }).toBeCloseTo(0.8, 2);
+
+    await page.getByRole('button', { name: 'ตั้งค่า' }).click();
+    const slider = page.getByRole('slider', { name: 'เพลงประกอบ' });
+    await expect(slider).toHaveValue('80');
+    await slider.fill('20');
+    await expect.poll(level).toBeCloseTo(0.2, 2);
+    await page.keyboard.press('Escape');
+
+    await page.getByRole('link', { name: /Echo Mode/ }).click();
+    await page.getByRole('button', { name: 'เริ่มเล่น' }).click();
+    await expect(page).toHaveURL(/echo\/dda\/play/);
+    await expect.poll(level).toBeCloseTo(0, 2);
+    await page.getByRole('button', { name: 'Back', exact: true }).click();
+    await expect.poll(level).toBeCloseTo(0.2, 2);
+  });
+
   // Each page is opened directly, so there is no browser history to lean on.
   for (const [from, to] of [
     ['/play', '/'],

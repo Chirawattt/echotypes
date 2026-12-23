@@ -32,7 +32,7 @@ function Volume({ label, value, step, onChange }: { label: string; value: number
 }
 
 export default function SettingsMenu({ className = "" }: { className?: string }) {
-  const { effects, voice, set } = useSettingsStore();
+  const { music, effects, voice, set } = useSettingsStore();
   const inRun = usePathname()?.endsWith("/dda/play");
   const button = useRef<HTMLButtonElement>(null);
   const sample = useRef<HTMLAudioElement | null>(null);
@@ -84,10 +84,15 @@ export default function SettingsMenu({ className = "" }: { className?: string })
       >
         <h2 id="settings-title" className="mb-4 text-xl font-semibold">ตั้งค่าเสียง</h2>
         <div className="grid gap-3">
+          <Volume label="เพลงประกอบ" value={music} step={10} onChange={(value) => set({ music: value })} />
           <Volume label="เสียงเอฟเฟกต์" value={effects} step={effectStep} onChange={changeEffects} />
           <Volume label="เสียงอ่านคำศัพท์" value={voice} step={10} onChange={changeVoice} />
         </div>
         <p role="status" className="text-mist">{voice === 0 && "โหมด Echo ต้องได้ยินเสียงนี้ถึงจะเล่นได้"}</p>
+        <p className="mt-2 text-sm text-mist">
+          เพลง <a href="https://opengameart.org/content/train-tunnel" target="_blank" rel="noreferrer" className="underline hover:text-lamp">Train Tunnel</a> โดย rapidpunches{" "}
+          (<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer" className="whitespace-nowrap underline hover:text-lamp">CC BY-SA 4.0</a>)
+        </p>
       </div>
     </>
   );

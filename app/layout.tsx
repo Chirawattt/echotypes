@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Jersey_10, K2D } from "next/font/google";
 import "./globals.css";
+import BackgroundMusic from "@/components/BackgroundMusic";
 import Header from "@/components/layout/header";
 import SceneCanvas from "@/components/scene/SceneCanvas";
 import { AuthProvider } from "@/providers/AuthContext";
@@ -45,6 +46,7 @@ export default function RootLayout({
       <body className="font-sans">
         <AuthProvider>
           <SceneCanvas />
+          <BackgroundMusic />
           <Header />
           {children}
         </AuthProvider>
