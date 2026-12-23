@@ -51,9 +51,9 @@ test.describe('Authentication Flow', () => {
   await page.goto('/');
   // Should remain on home with guest access
   await expect(page).toHaveURL('/');
-  // Then check title and hint (copy not strict)
+  // Then check title and that a guest can start
   await expect(page.getByText('EchoTypes')).toBeVisible();
-  await expect(page.getByTestId('guest-hint')).toBeVisible();
+  await expect(page.getByTestId('start-play')).toBeVisible();
   });
 
   test('should navigate between signin and signup pages', async ({ page }) => {
@@ -114,10 +114,10 @@ test.describe('Authentication Flow', () => {
     
     // Should see home page with user welcome
     await expect(page.locator('h1')).toContainText('EchoTypes');
-  await expect(page.locator('text=Welcome back,')).toBeVisible();
+  await expect(page.getByText('สวัสดี Test User!')).toBeVisible();
     
     // Should see main action buttons
-    await expect(page.locator('text=เริ่มเล่น')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'เริ่มเล่น' })).toBeVisible();
     await expect(page.locator('text=โปรไฟล์')).toBeVisible();
     await expect(page.locator('text=อันดับ')).toBeVisible();
   });

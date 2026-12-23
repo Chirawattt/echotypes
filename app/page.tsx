@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useEffect, useState, useCallback } from "react";
-import ModeBoard from "@/components/ModeBoard";
 import SettingsMenu from "@/components/SettingsMenu";
 import TypingTitle from "@/components/TypingTitle";
 import PixelIcon from "@/components/ui/PixelIcon";
@@ -98,20 +97,13 @@ function HomeContent() {
         <SettingsMenu className="-mr-2.5" />
       </nav>
 
-      <div className="mx-auto grid w-full max-w-7xl gap-6 pt-[2vh] lg:grid-cols-[1fr_minmax(0,34rem)] lg:gap-12 lg:pt-[7vh]">
-        <div>
-          <TypingTitle className="font-pixel text-[clamp(4.75rem,10vw,8.75rem)] leading-[0.8]" />
-          <p className="mt-4 text-xl font-semibold sm:text-2xl">เกมฝึกคำศัพท์ภาษาอังกฤษ</p>
-          <p className="max-w-md sm:text-lg">ทุกคำที่พิมพ์ถูก พารถไฟคืนนี้ไปได้ไกลขึ้น</p>
-          <button onClick={() => router.push("/play")} data-testid="start-play" className="btn btn-go mt-5 min-h-14 px-10 text-xl">
-            เริ่มเล่น
-          </button>
-          {session?.user?.name && <p className="mt-4">Welcome back, <span className="font-semibold">{session.user.name}</span></p>}
-          {!session && status !== "loading" && (
-            <p data-testid="guest-hint" className="mt-4 max-w-md">เล่นได้เลยโดยไม่ต้องมีบัญชี ถ้าอยากเก็บสถิติไว้ ให้เข้าสู่ระบบก่อน</p>
-          )}
-        </div>
-        <ModeBoard />
+      {/* Centred in the sky above the train */}
+      <div className="flex flex-1 flex-col items-center justify-center pb-[40vh] text-center">
+        <TypingTitle className="font-pixel text-[clamp(4.75rem,min(15vw,24vh),12rem)] leading-[0.8]" />
+        <p className="halo mt-6 text-xl font-semibold sm:text-2xl">เกมฝึกคำศัพท์ภาษาอังกฤษ</p>
+        <button onClick={() => router.push("/play")} data-testid="start-play" aria-label="เริ่มเล่น" title="เริ่มเล่น" className="btn btn-go mt-6 min-h-18 px-9">
+          <PixelIcon name="play" className="size-9" />
+        </button>
       </div>
     </main>
   );
