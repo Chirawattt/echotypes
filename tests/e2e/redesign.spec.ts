@@ -117,6 +117,32 @@ test.describe('Night train redesign', () => {
     await expect(page.getByText('Level B1')).toBeAttached({ timeout: 25000 });
   });
 
+  // Each page is opened directly, so there is no browser history to lean on.
+  for (const [from, to] of [
+    ['/play', '/'],
+    ['/leaderboard', '/'],
+    ['/auth/signin', '/'],
+    ['/auth/signup', '/'],
+    ['/play/echo/dda', '/play'],
+  ]) {
+    test(`the back button on ${from} leads to ${to}`, async ({ page }) => {
+      await page.goto(from);
+      await page.waitForLoadState('networkidle');
+      await page.getByRole('button', { name: 'Back', exact: true }).click();
+      await expect(page).toHaveURL(new URL(to, page.url()).href, { timeout: 15000 });
+    });
+  }
+
+  test('the back button leaves a run, and pressing it again reaches home', async ({ page }) => {
+    await serveWord(page, 'kitchen');
+    await startRun(page, '/play/typing/dda/play?style=challenge');
+    const back = page.getByRole('button', { name: 'Back', exact: true });
+    await back.click();
+    await expect(page).toHaveURL(/\/play$/, { timeout: 15000 });
+    await back.click();
+    await expect(page).toHaveURL(new URL('/', page.url()).href, { timeout: 15000 });
+  });
+
   // The last two are what is left of the screen under real browser toolbars.
   for (const [width, height] of [[375, 812], [375, 635], [360, 640]]) {
     for (const word of ['kitchen', 'take responsibility for']) {

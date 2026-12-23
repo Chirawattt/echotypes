@@ -67,12 +67,8 @@ export default function Header() {
         // Reset all game state
         globalCleanup();
         
-        // Prefer navigating to /play when possible to avoid history issues in tests
-        if (pathname?.startsWith('/play')) {
-            router.push('/play');
-        } else {
-            router.back();
-        }
+        // Always one level up: browser history can be empty or lead out of the site
+        router.push(pathname?.startsWith('/play/') ? '/play' : '/');
     };
 
     const handleHomeClick = () => {
