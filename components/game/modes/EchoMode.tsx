@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useState, useRef, useCallback } from "react";
+import { createPortal } from "react-dom";
 import { cancelSpeechSynthesis } from "@/lib/cleanup";
 import { useGameStore } from "@/lib/stores/gameStore";
 import PixelIcon from "@/components/ui/PixelIcon";
 import AnswerTimer from "../AnswerTimer";
-import Meaning from "../Meaning";
+import Clue, { Answer } from "../Clue";
 import { Word } from "@/lib/types";
 
 interface EchoModeProps {
@@ -20,6 +21,7 @@ interface EchoModeProps {
   onTimerReady?: (stopTimer: () => void) => void; // Add this to pass stop timer function to parent
   onTimeLeftChange?: (timeLeft: number) => void; // Add this to send current time left to parent
   setSpeakAgainUsed: (used: boolean) => void; // Function to set speak again status in parent
+  controls: HTMLElement | null; // Bottom strip, where the replay button and clock go
 }
 
 export default function EchoMode({
@@ -34,6 +36,7 @@ export default function EchoMode({
   onTimerReady,
   onTimeLeftChange,
   setSpeakAgainUsed,
+  controls,
 }: EchoModeProps) {
   const [listenCount, setListenCount] = useState(0); // เพิ่ม listenCount state ที่หายไป
   const [timeLeft, setTimeLeft] = useState(5.0);
@@ -216,27 +219,32 @@ export default function EchoMode({
   const status = isCorrect
     ? "ถูกต้อง"
     : isWrong
-    ? `คำนี้คือ ${currentWordObject.word}`
+    ? <Answer word={currentWordObject.word} />
     : challenge && !isCountingDown
     ? "ตั้งใจฟัง เวลาจะเริ่มเมื่อเสียงจบ"
     : currentWordObject.isRetry
     ? "เคยพลาดคำนี้ ตอบถูกได้หัวใจคืน"
     : "พิมพ์คำที่ได้ยิน";
 
+  const replay = challenge && listenCount >= 1 ? "ฟังซ้ำครบแล้ว" : challenge ? "ฟังซ้ำได้ 1 ครั้ง" : "ฟังอีกครั้ง";
+
   return (
-    <div className="panel flex w-full max-w-md flex-col items-center gap-3 p-4 short:gap-1 short:p-2">
-      <p className="text-lg font-medium" aria-live="polite">{status}</p>
+    <>
+      {/* The meaning is a hint: always there in practice, earned by a replay in the challenge, shown to all after answering */}
+      <Clue word={currentWordObject} note={status} hidden={challenge && listenCount === 0 && !isCorrect && !isWrong} />
 
-      {/* The meaning is a hint: always there in practice, earned by a replay in the challenge */}
-      {(!challenge || listenCount > 0) && <Meaning word={currentWordObject} />}
-
-      {challenge && <AnswerTimer timeLeft={timeLeft} note={isCountingDown ? "ตอบได้เลย" : "รอฟังเสียง"} />}
-
-      <button type="button" data-testid="speak-button" onClick={handleSpeak} disabled={isDisabled} className="btn short:min-h-11 short:py-1">
-        <PixelIcon name="echo" />
-        {challenge && listenCount >= 1 ? "ฟังซ้ำครบแล้ว" : challenge ? "ฟังซ้ำได้ 1 ครั้ง" : "ฟังอีกครั้ง"}
-        {!isDisabled && <kbd className="hidden font-sans text-sm font-normal text-mist sm:inline">Shift</kbd>}
-      </button>
-    </div>
+      {controls && createPortal(
+        <>
+          <button type="button" data-testid="speak-button" onClick={handleSpeak} disabled={isDisabled} className="btn shrink-0 px-3 short:min-h-11 short:py-1 sm:px-6">
+            <PixelIcon name="echo" />
+            {/* Phones need the room for the clock */}
+            <span className={challenge ? "sr-only sm:not-sr-only" : ""}>{replay}</span>
+            {!isDisabled && <kbd className="hidden font-sans text-sm font-normal text-mist sm:inline">Shift</kbd>}
+          </button>
+          {challenge && <AnswerTimer timeLeft={timeLeft} />}
+        </>,
+        controls,
+      )}
+    </>
   );
 }

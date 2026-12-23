@@ -93,6 +93,8 @@
     line-height: 0.95;
     letter-spacing: 0.03em;
     white-space: pre;
+    /* hard dark edge: smoke is nearly the colour of the letters */
+    text-shadow: 0.03em 0 var(--color-night), -0.03em 0 var(--color-night), 0 0.03em var(--color-night), 0 -0.03em var(--color-night);
   }
   @media (max-width: 760px) {
     .word {

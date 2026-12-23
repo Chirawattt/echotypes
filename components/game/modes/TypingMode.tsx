@@ -1,4 +1,4 @@
-import Meaning from '../Meaning';
+import Clue from '../Clue';
 import { Word } from '@/lib/types';
 
 interface TypingModeProps {
@@ -11,11 +11,9 @@ interface TypingModeProps {
 export default function TypingMode({ currentWordObject, isTransitioning, gameStyle, isWrong }: TypingModeProps) {
   if (isTransitioning) return <p className="text-xl">กำลังเปลี่ยนราง</p>;
   return (
-    <>
-      <Meaning word={currentWordObject} />
-      <p className="halo" aria-live="polite">
-        {isWrong ? 'คำที่แล้วยังไม่ตรง ลองคำนี้ต่อได้เลย' : currentWordObject.isRetry ? 'คำที่พลาดกลับมาแล้ว ลองอีกครั้ง' : gameStyle === 'challenge' ? 'Keep your energy up!' : 'พิมพ์แล้วกด Enter'}
-      </p>
-    </>
+    <Clue
+      word={currentWordObject}
+      note={isWrong ? 'คำที่แล้วยังไม่ตรง ลองคำนี้ต่อได้เลย' : currentWordObject.isRetry ? 'คำที่พลาดกลับมาแล้ว ลองอีกครั้ง' : gameStyle === 'challenge' ? 'พิมพ์ต่อเนื่อง อย่าให้ไฟดับ' : 'พิมพ์แล้วกด Enter'}
+    />
   );
 }

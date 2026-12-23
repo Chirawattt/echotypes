@@ -12,6 +12,25 @@ export function letterStates(word: string, typed: string): Letter[] {
   });
 }
 
+/** For each letter of `word`, whether `typed` got it wrong or left it out, allowing for shifted letters. */
+export function missedLetters(word: string, typed: string): boolean[] {
+  const a = [...word.toLowerCase()];
+  const b = [...typed.toLowerCase()];
+  // common[i][j]: length of the longest run of letters shared, in order, by a from i and b from j
+  const common = Array.from({ length: a.length + 1 }, () => new Array<number>(b.length + 1).fill(0));
+  for (let i = a.length - 1; i >= 0; i--)
+    for (let j = b.length - 1; j >= 0; j--)
+      common[i][j] = a[i] === b[j] ? common[i + 1][j + 1] + 1 : Math.max(common[i + 1][j], common[i][j + 1]);
+
+  let j = 0;
+  return a.map((char, i) => {
+    while (j < b.length && b[j] !== char && common[i][j + 1] === common[i][j]) j++;
+    if (b[j] !== char) return true;
+    j++;
+    return false;
+  });
+}
+
 /** Words per minute so far. Counts at least 5 seconds so the first word does not read as 200 WPM. */
 export function liveWpm(words: number, startedAt: Date | null, now: number): number {
   if (!startedAt) return 0;

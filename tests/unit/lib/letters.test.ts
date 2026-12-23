@@ -1,4 +1,5 @@
-import { letterStates, liveWpm, titleFrames } from '@/lib/letters';
+import { letterStates, liveWpm, titleFrames, missedLetters } from '@/lib/letters';
+import { thaiWordType } from '@/lib/wordType';
 
 const states = (word: string, typed: string) => letterStates(word, typed).map((l) => l.state);
 
@@ -49,4 +50,31 @@ describe('liveWpm', () => {
     expect(liveWpm(0, null, start.getTime())).toBe(0);
     expect(liveWpm(1, start, start.getTime())).toBe(12);
   });
+});
+
+describe('missedLetters', () => {
+  const marked = (word: string, typed: string) => [...word].map((c, i) => (missedLetters(word, typed)[i] ? `[${c}]` : c)).join('');
+
+  it.each([
+    ['umbrella', 'umbrela', /^umbre(\[l\]l|l\[l\])a$/],
+    ['umbrella', 'umbrilla', /^umbr\[e\]lla$/],
+    ['garden', 'arden', /^\[g\]arden$/],
+    ['garden', 'gardennn', /^garden$/],
+    ['garden', 'GARDE', /^garde\[n\]$/],
+    ['receive', 'recieve', /^rec(\[e\]i|e\[i\])ve$|^rec\[e\]i\[?e?\]?ve$/],
+    ['cat', '', /^\[c\]\[a\]\[t\]$/],
+  ])('%s typed as %s', (word, typed, expected) => {
+    expect(marked(word, typed)).toMatch(expected);
+  });
+});
+
+describe('thaiWordType', () => {
+  it.each([
+    ['n.', 'คำนาม (n.)'],
+    ['n.,adj.', 'คำนาม (n.), คำคุณศัพท์ (adj.)'],
+    ['det./pron., adv.', 'คำกำหนดนาม (det.), คำสรรพนาม (pron.), คำกริยาวิเศษณ์ (adv.)'],
+    ['modal v.', 'กริยาช่วย (modal v.)'],
+    ['phrase', 'phrase'],
+    ['', ''],
+  ])('%s', (type, expected) => expect(thaiWordType(type)).toBe(expected));
 });

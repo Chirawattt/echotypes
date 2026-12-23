@@ -44,9 +44,10 @@ test.describe('Night train redesign', () => {
     for (const mode of ['echo', 'memory']) {
       const input = await startRun(page, `/play/${mode}/dda/play?style=practice`);
       expect(await page.locator('#page-main').innerHTML()).not.toContain('zebra');
-      await input.fill('wrong');
+      await input.fill('zeba');
       await input.press('Enter');
       await expect(page.getByText('คำนี้คือ zebra')).toBeVisible();
+      await expect(page.locator('strong u')).toHaveText(['r']); // the letter left out
     }
   });
 
@@ -57,7 +58,7 @@ test.describe('Night train redesign', () => {
     await page.mouse.click(5, 5);
     const input = await startRun(page, '/play/echo/dda/play?style=challenge');
     expect((await recording).status()).toBe(200);
-    await expect(page.locator('#page-main').getByText('ตอบได้เลย')).toBeVisible();
+    await expect(page.getByText('พิมพ์คำที่ได้ยิน')).toBeVisible();
     await input.fill('kitchen');
     await input.press('Enter');
     await expect(page.getByText('ถูกต้อง', { exact: true })).toBeVisible();
@@ -84,7 +85,7 @@ test.describe('Night train redesign', () => {
     await expect(page.getByRole('img', { name: 'เหลือหัวใจ 2 จาก 3' })).toBeVisible();
     const missed = (await page.getByText(/คำนี้คือ/).innerText()).replace('คำนี้คือ ', '');
     for (let i = 0; i < 5; i++) {
-      const shown = page.locator('p.word');
+      const shown = page.locator('p.word:not([aria-hidden])'); // not the drawn answer
       await expect(input).toBeDisabled();
       await expect(shown).toBeVisible();
       const word = (await shown.innerText()).trim();

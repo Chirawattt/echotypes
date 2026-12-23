@@ -26,6 +26,9 @@ const letterStyle = {
     bad: 'text-brick underline decoration-4 underline-offset-4',
 };
 
+// The dark edge keeps it visible when smoke drifts behind
+const caret = 'absolute inset-x-[4%] bottom-[0.12em] h-[3px] bg-lamp outline-1 outline-night sm:h-1 sm:outline-2';
+
 const GameInput = forwardRef<HTMLInputElement, GameInputProps>(({
     userInput, onInputChange, onSubmit, isWrong, isCorrect, isTransitioning, isDisabled, target, flash, mistakes,
 }, ref) => {
@@ -65,12 +68,22 @@ const GameInput = forwardRef<HTMLInputElement, GameInputProps>(({
                         {letterStates(target, userInput).map(({ char, state }, i) => (
                             <span key={i} className={`relative ${letterStyle[state]}`}>
                                 {char}
-                                {i === userInput.length && <span className="cursor-blink absolute inset-x-[4%] bottom-[0.12em] h-1.5 bg-lamp sm:h-2" />}
+                                {i === userInput.length && <span className={`cursor-blink ${caret}`} />}
                             </span>
                         ))}
                     </p>
                 )}
                 {flash !== undefined && <p className="word text-lamp">{flash}</p>}
+                {overlay === undefined && (
+                    <p aria-hidden="true" className={`word ${isWrong ? 'text-brick' : isCorrect ? 'text-leaf' : 'text-lamp'}`}>
+                        {userInput.slice(0, -1)}
+                        {/* The cursor sits under the letter just typed, or alone before the first one */}
+                        <span className="relative inline-block min-w-[0.45em] whitespace-pre">
+                            {userInput.slice(-1) || '\u200b'}
+                            {!isWrong && !isCorrect && <span className={`${isDisabled ? 'opacity-30' : 'cursor-blink'} ${caret}`} />}
+                        </span>
+                    </p>
+                )}
                 <input
                     ref={ref}
                     type="text"
@@ -84,11 +97,7 @@ const GameInput = forwardRef<HTMLInputElement, GameInputProps>(({
                     spellCheck={false}
                     disabled={isDisabled}
                     readOnly={isMobile && !isE2E} // Prevent native keyboard on mobile, but allow E2E to type
-                    className={overlay !== undefined
-                        ? 'absolute inset-0 w-full opacity-0'
-                        : `word h-[1.05em] w-full max-w-4xl border-b-4 bg-transparent text-center outline-none placeholder:font-sans placeholder:text-xl placeholder:tracking-normal placeholder:text-paper sm:placeholder:text-2xl ${
-                            isWrong ? 'border-brick text-brick' : isCorrect ? 'border-leaf text-leaf' : 'border-paper/60 text-lamp focus:border-lamp'
-                        }`}
+                    className="absolute inset-0 w-full opacity-0" // the drawn word and cursor stand in for it
                 />
             </div>
         </form>

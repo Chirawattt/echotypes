@@ -35,6 +35,7 @@ function DDAGamePlayPageContent() {
 
     // The train pulls into the station first, then the results appear
     const [showResults, setShowResults] = useState(false);
+    const [controls, setControls] = useState<HTMLElement | null>(null);
 
     // State for C2 mastery notification
     const [showC2Mastery, setShowC2Mastery] = useState(false);
@@ -191,7 +192,8 @@ function DDAGamePlayPageContent() {
                 timeLeft={gameStyle === 'practice' && selectedTime !== null ? gameLogic.timeLeft : null}
             />
 
-            <section className="relative flex w-full flex-1 flex-col items-center gap-2 px-4 pb-1 pt-[2vh] short:gap-1 short:pt-0 text-center sm:gap-4 sm:pt-[5vh]">
+            {/* The empty space is split unevenly so the word lands mid-screen but just above the train */}
+            <section className="relative flex w-full flex-1 flex-col items-center gap-1 px-4 pb-1 short:gap-0 text-center before:-order-2 before:grow after:grow-[4.5] short:after:grow-[8] sm:gap-2 sm:pt-[3vh] sm:after:grow-[2.5] sm:after:basis-[16vh]">
                 <GameInput
                     ref={gameLogic.inputRef}
                     userInput={gameLogic.userInput}
@@ -230,6 +232,7 @@ function DDAGamePlayPageContent() {
                     onMemoryTimerReady={gameLogic.handleMemoryTimerReady}
                     setSpeakAgainUsed={gameLogic.handleSpeakAgainUsed}
                     ddaLevel={memoryChallenge ? gameLogic.currentDifficultyLevel : undefined}
+                    controls={controls}
                     viewingTime={memoryChallenge ? calculateViewTime(gameLogic.currentDifficultyLevel || 1) : undefined}
                 />
 
@@ -244,7 +247,8 @@ function DDAGamePlayPageContent() {
             </section>
 
             {/* Solid strip: the scene behind it is too busy to read on */}
-            <footer className="flex min-h-14 items-center gap-4 bg-night px-4 py-2 short:min-h-11 short:py-0 font-medium sm:px-8">
+            <footer className="flex min-h-14 items-center gap-3 bg-night px-4 py-2 short:min-h-11 short:py-0 font-medium sm:gap-4 sm:px-8">
+                {modeId !== 'typing' && <div ref={setControls} className="flex min-w-0 flex-1 items-center gap-3 sm:gap-4" />}
                 {hasFire && (
                     <>
                         <span className="hidden sm:inline">ไฟในเตา</span>
@@ -255,11 +259,13 @@ function DDAGamePlayPageContent() {
                 {selectedTime === null && (
                     <button type="button" onClick={gameLogic.handleFinishGame} className="btn">จบรอบนี้</button>
                 )}
-                <p className="ml-auto">
+                <p className="ml-auto whitespace-nowrap">
                     <span className="mr-2 font-pixel text-4xl leading-none tabular-nums">
                         {gameStyle === 'challenge' ? gameLogic.totalChallengeScore : score}
                     </span>
-                    {gameStyle === 'challenge' ? 'คะแนน' : modeId === 'typing' ? 'คำ หลังหักคำที่ผิด' : 'คำที่ถูก'}
+                    <span className={gameStyle === 'challenge' ? 'sr-only min-[360px]:not-sr-only' : ''}>
+                        {gameStyle === 'challenge' ? 'คะแนน' : modeId === 'typing' ? 'คำ หลังหักคำที่ผิด' : 'คำที่ถูก'}
+                    </span>
                 </p>
             </footer>
 

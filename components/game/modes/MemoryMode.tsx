@@ -7,9 +7,10 @@ import {
   useRef,
   useCallback,
 } from "react";
+import { createPortal } from "react-dom";
 import { useGameStore } from "@/lib/stores/gameStore";
 import AnswerTimer from "../AnswerTimer";
-import Meaning from "../Meaning";
+import Clue, { Answer } from "../Clue";
 import { Word } from "@/lib/types";
 
 interface MemoryModeProps {
@@ -23,6 +24,7 @@ interface MemoryModeProps {
   // Debug props
   ddaLevel?: number;
   viewingTime?: number;
+  controls: HTMLElement | null; // Bottom strip, where the clock goes
 }
 
 export default function MemoryMode({
@@ -35,6 +37,7 @@ export default function MemoryMode({
   onTimerReady,
   ddaLevel,
   viewingTime,
+  controls,
 }: MemoryModeProps) {
   const [timeLeft, setTimeLeft] = useState(5.0);
   const [isTimerActive, setIsTimerActive] = useState(false);
@@ -230,24 +233,22 @@ export default function MemoryMode({
       }
     };
   }, []);
-  if (isWordVisible) {
-    return (
-      <div className="panel flex w-full max-w-md flex-col items-center gap-3 p-4 short:gap-1 short:p-2">
-        <Meaning word={currentWordObject} />
-        <p className="text-lg">
-          จำคำนี้ไว้{" "}
-          <span className="font-pixel text-2xl leading-none text-lamp tabular-nums">{displayTimeLeft.toFixed(1)}</span> วินาที
-        </p>
-      </div>
-    );
-  }
 
   return (
-    <div className="panel flex w-full max-w-md flex-col items-center gap-3 p-4 short:gap-1 short:p-2">
-      <p className="text-lg font-medium" aria-live="polite">
-        {isCorrect ? "ถูกต้อง" : isWrong ? `คำนี้คือ ${currentWordObject.word}` : currentWordObject.isRetry ? "เคยพลาดคำนี้ ตอบถูกได้หัวใจคืน" : "พิมพ์คำที่เพิ่งเห็น"}
-      </p>
-      {gameStyle === "challenge" && isTimerActive && <AnswerTimer timeLeft={timeLeft} note="ตอบได้เลย" />}
-    </div>
+    <>
+      <Clue
+        word={currentWordObject}
+        hidden={!isWordVisible && !isCorrect && !isWrong}
+        note={
+          isWordVisible ? (
+            // A ticking number would talk over everything else in a screen reader
+            <span aria-live="off">
+              จำคำนี้ไว้ <span className="font-pixel text-2xl leading-none text-lamp tabular-nums">{displayTimeLeft.toFixed(1)}</span> วินาที
+            </span>
+          ) : isCorrect ? "ถูกต้อง" : isWrong ? <Answer word={currentWordObject.word} /> : currentWordObject.isRetry ? "เคยพลาดคำนี้ ตอบถูกได้หัวใจคืน" : "พิมพ์คำที่เพิ่งเห็น"
+        }
+      />
+      {controls && gameStyle === "challenge" && isTimerActive && createPortal(<AnswerTimer timeLeft={timeLeft} />, controls)}
+    </>
   );
 }

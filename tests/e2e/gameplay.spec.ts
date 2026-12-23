@@ -104,9 +104,9 @@ test.describe('Gameplay Flow', () => {
   const countdown = page.getByRole('heading', { name: 'กำลังเตรียมคำศัพท์ของคุณ...' });
   await Promise.race([
     countdown.waitFor({ state: 'visible', timeout: 7000 }).then(() => countdown.waitFor({ state: 'hidden', timeout: 15000 })).catch(() => {}),
-    page.getByText(/Keep your energy up/i).waitFor({ state: 'visible', timeout: 15000 }).catch(() => {})
+    page.getByText('พิมพ์ต่อเนื่อง อย่าให้ไฟดับ').waitFor({ state: 'visible', timeout: 15000 }).catch(() => {})
   ]);
-  await expect(page.getByText(/Keep your energy up/i)).toBeVisible();
+  await expect(page.getByText('พิมพ์ต่อเนื่อง อย่าให้ไฟดับ')).toBeVisible();
     
   // Should see WPM counter (challenge shows score + WPM, no seconds timer)
   await expect(page.getByText('WPM')).toBeVisible({ timeout: 15000 });
