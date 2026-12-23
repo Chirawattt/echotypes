@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useEffect, useState, useCallback } from "react";
 import ModeBoard from "@/components/ModeBoard";
+import TypingTitle from "@/components/TypingTitle";
 import PixelIcon from "@/components/ui/PixelIcon";
 import WelcomeBackToast from "@/components/ui/WelcomeBackToast";
 import { Suspense } from "react";
@@ -97,7 +98,7 @@ function HomeContent() {
 
       <div className="mx-auto grid w-full max-w-7xl gap-6 pt-[2vh] lg:grid-cols-[1fr_minmax(0,34rem)] lg:gap-12 lg:pt-[7vh]">
         <div>
-          <h1 className="font-pixel text-[clamp(4.75rem,10vw,8.75rem)] leading-[0.8]">EchoTypes</h1>
+          <TypingTitle className="font-pixel text-[clamp(4.75rem,10vw,8.75rem)] leading-[0.8]" />
           <p className="mt-4 text-xl font-semibold sm:text-2xl">เกมฝึกคำศัพท์ภาษาอังกฤษ</p>
           <p className="max-w-md sm:text-lg">ทุกคำที่พิมพ์ถูก พารถไฟคืนนี้ไปได้ไกลขึ้น</p>
           <button onClick={() => router.push("/play")} data-testid="start-play" className="btn btn-go mt-5 min-h-14 px-10 text-xl">

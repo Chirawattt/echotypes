@@ -17,3 +17,29 @@ export function liveWpm(words: number, startedAt: Date | null, now: number): num
   if (!startedAt) return 0;
   return Math.round(words / (Math.max(5_000, now - startedAt.getTime()) / 60_000));
 }
+
+/** Keystrokes that take `from` to the finished title, slipping into `typo` and fixing it on the way. */
+export function titleFrames(title: string, from: string, typo?: string): { text: string; wait: number }[] {
+  const frames: { text: string; wait: number }[] = [];
+  let text = from;
+  const erase = (to: number) => {
+    while (text.length > to) frames.push({ text: (text = text.slice(0, -1)), wait: 70 });
+  };
+  const type = (word: string) => {
+    while (text.length < word.length) frames.push({ text: (text = word.slice(0, text.length + 1)), wait: 130 });
+  };
+
+  if (from) {
+    erase(4); // back to "Echo"
+    frames[0].wait = 3000; // rest on the finished name
+  }
+  if (typo) {
+    const slip = [...typo].findIndex((char, i) => char !== title[i]);
+    type(typo);
+    const typedTypo = frames.length;
+    erase(slip);
+    frames[typedTypo].wait = 600; // notice the slip
+  }
+  type(title);
+  return frames;
+}

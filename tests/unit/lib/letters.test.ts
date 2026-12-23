@@ -1,4 +1,4 @@
-import { letterStates, liveWpm } from '@/lib/letters';
+import { letterStates, liveWpm, titleFrames } from '@/lib/letters';
 
 const states = (word: string, typed: string) => letterStates(word, typed).map((l) => l.state);
 
@@ -15,6 +15,27 @@ describe('letterStates', () => {
 
   it('keeps letters typed past the end visible and wrong', () => {
     expect(states('cat', 'cats')).toEqual(['ok', 'ok', 'ok', 'bad']);
+  });
+});
+
+describe('titleFrames', () => {
+  const texts = (from: string, typo?: string) => titleFrames('EchoTypes', from, typo).map((f) => f.text);
+
+  it('types the name one key at a time', () => {
+    expect(texts('')).toEqual(['E', 'Ec', 'Ech', 'Echo', 'EchoT', 'EchoTy', 'EchoTyp', 'EchoType', 'EchoTypes']);
+  });
+
+  it('fixes a slip by deleting only back to the first wrong letter', () => {
+    expect(texts('', 'EchoTyeps').slice(4)).toEqual([
+      'EchoT', 'EchoTy', 'EchoTye', 'EchoTyep', 'EchoTyeps', 'EchoTyep', 'EchoTye', 'EchoTy', 'EchoTyp', 'EchoType', 'EchoTypes',
+    ]);
+  });
+
+  it('rests on the finished name, then keeps "Echo" while retyping', () => {
+    const frames = titleFrames('EchoTypes', 'EchoTypes', 'EchoTypos');
+    expect(frames[0]).toEqual({ text: 'EchoType', wait: 3000 });
+    expect(frames.every((f) => f.text.startsWith('Echo'))).toBe(true);
+    expect(frames.at(-1)?.text).toBe('EchoTypes');
   });
 });
 

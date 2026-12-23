@@ -117,6 +117,24 @@ test.describe('Night train redesign', () => {
     await expect(page.getByText('Level B1')).toBeAttached({ timeout: 25000 });
   });
 
+  test('the home title types itself, slips, fixes it, and always reads as EchoTypes', async ({ page }) => {
+    await page.addInitScript(() => { Math.random = () => 0; }); // always the first typo
+    await page.goto('/');
+    const typed = page.getByTestId('typed-title');
+    await expect(typed).toHaveAttribute('data-typed', 'EchoTyeps', { timeout: 15000 });
+    await expect(page.getByRole('heading', { level: 1 })).toHaveAccessibleName('EchoTypes');
+    await expect(typed).toHaveAttribute('data-typed', 'EchoTypes');
+  });
+
+  test('the home title stays still when reduced motion is on', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/');
+    const typed = page.getByTestId('typed-title');
+    await expect(typed).toHaveAttribute('data-typed', 'EchoTypes');
+    await page.waitForTimeout(5000); // longer than the rest between retypes
+    await expect(typed).toHaveAttribute('data-typed', 'EchoTypes');
+  });
+
   // Each page is opened directly, so there is no browser history to lean on.
   for (const [from, to] of [
     ['/play', '/'],
