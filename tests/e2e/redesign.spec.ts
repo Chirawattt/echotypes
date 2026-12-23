@@ -1,6 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-
-const INPUT = 'input[placeholder="Type your answer here..."]';
+import { INPUT, openRun, startRun } from './run';
 
 const serveWord = (page: Page, word: string) =>
   page.route('**/api/words**', (route) =>
@@ -8,13 +7,6 @@ const serveWord = (page: Page, word: string) =>
       json: { words: Array.from({ length: 30 }, (_, id) => ({ id, word, type: 'noun', meaning: 'ความหมาย', level: 'a1' })), count: 30, level: 'a1' },
     })
   );
-
-const startRun = async (page: Page, path: string) => {
-  await page.goto(path);
-  const input = page.locator(INPUT);
-  await expect(input).toBeEnabled({ timeout: 25000 });
-  return input;
-};
 
 test.describe('Night train redesign', () => {
   test('a run is playable without WebGL', async ({ page }) => {
@@ -89,6 +81,7 @@ test.describe('Night train redesign', () => {
       await expect(input).toBeDisabled();
       await expect(shown).toBeVisible();
       const word = (await shown.innerText()).trim();
+      await page.clock.fastForward(2000); // the time to memorise it
       await expect(input).toBeEnabled({ timeout: 5000 });
       if (word === missed) await expect(page.getByText('เคยพลาดคำนี้ ตอบถูกได้หัวใจคืน')).toBeVisible();
       await input.fill(word);
@@ -98,6 +91,7 @@ test.describe('Night train redesign', () => {
         await expect(page.getByRole('img', { name: 'เหลือหัวใจ 3 จาก 3' })).toBeVisible();
         return;
       }
+      await page.clock.fastForward(1200);
       await expect(page.getByText('ถูกต้อง', { exact: true })).toBeHidden();
     }
     throw new Error(`${missed} never came back`);
@@ -228,7 +222,9 @@ test.describe('Night train redesign', () => {
       await input.fill('kitchen');
       await input.press('Enter');
       await expect(page.getByText('ถูกต้อง', { exact: true })).toBeVisible();
-      if (i < 9) await expect(page.getByText('ถูกต้อง', { exact: true })).toBeHidden();
+      if (i === 9) break;
+      await page.clock.fastForward(1200); // the answer stays up this long
+      await expect(page.getByText('ถูกต้อง', { exact: true })).toBeHidden();
     }
     await page.waitForTimeout(500);
     await expect(page.getByText('ความหมาย', { exact: true })).toBeVisible();
@@ -249,7 +245,9 @@ test.describe('Night train redesign', () => {
       await input.fill('kitchen');
       await input.press('Enter');
       await expect(page.getByText('ถูกต้อง', { exact: true })).toBeVisible();
-      if (i < 9) await expect(page.getByText('ถูกต้อง', { exact: true })).toBeHidden();
+      if (i === 9) break;
+      await page.clock.fastForward(1200); // the answer stays up this long
+      await expect(page.getByText('ถูกต้อง', { exact: true })).toBeHidden();
     }
     await expect(page.getByText('เตรียมเล่นต่อใน')).toBeVisible();
     await expect(input).toBeVisible({ timeout: 8000 });
@@ -306,8 +304,9 @@ test.describe('Night train redesign', () => {
     await expect.poll(level).toBeCloseTo(0.2, 2);
     await page.keyboard.press('Escape');
 
+    await page.getByTestId('start-play').click();
     await page.getByRole('link', { name: /Echo Mode/ }).click();
-    await expect(page).toHaveURL(/echo\/dda$/, { timeout: 15000 }); // the home page has a start button too
+    await expect(page).toHaveURL(/echo\/dda$/, { timeout: 15000 });
     await page.getByRole('button', { name: 'เริ่มเล่น' }).click();
     await expect(page).toHaveURL(/echo\/dda\/play/);
     await expect.poll(level).toBeCloseTo(0, 2);
@@ -362,7 +361,7 @@ test.describe('Night train redesign', () => {
           }
         };
         for (const mode of ['typing', 'memory', 'echo']) {
-          await page.goto(`/play/${mode}/dda/play?style=challenge`);
+          await openRun(page, `/play/${mode}/dda/play?style=challenge`);
           await expect(page.getByRole('button', { name: 'ส่งคำตอบ' })).toBeVisible({ timeout: 25000 });
           await expectFit(mode);
         }
