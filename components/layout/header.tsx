@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { usePathname } from "next/navigation";
 import { useGameStore } from "@/lib/stores/gameStore";
 import PixelIcon from '@/components/ui/PixelIcon';
+import SettingsMenu from '@/components/SettingsMenu';
 import { useAuth } from '@/providers/AuthContext';
 import { stopWord, unlockWordAudio } from '@/lib/wordAudio';
 import Image from 'next/image';
@@ -115,47 +116,50 @@ export default function Header() {
                 EchoTypes
             </button>
 
-            {status === "loading" ? (
-                <span className="size-9 bg-dusk" aria-hidden="true" />
-            ) : session ? (
-                <div className="relative" ref={userMenuRef}>
-                    <button
-                        onClick={() => setShowUserMenu(!showUserMenu)}
-                        aria-label="User menu"
-                        aria-expanded={showUserMenu}
-                        className="flex size-11 items-center justify-center hover:text-lamp"
-                    >
-                        {session.user?.image ? (
-                            <Image src={session.user.image} alt={session.user?.name || 'User'} width={36} height={36} className="notch size-9" />
-                        ) : (
-                            <PixelIcon name="user" />
-                        )}
-                    </button>
+            <div className="flex items-center sm:gap-3">
+                <SettingsMenu />
+                {status === "loading" ? (
+                    <span className="size-9 bg-dusk" aria-hidden="true" />
+                ) : session ? (
+                    <div className="relative" ref={userMenuRef}>
+                        <button
+                            onClick={() => setShowUserMenu(!showUserMenu)}
+                            aria-label="User menu"
+                            aria-expanded={showUserMenu}
+                            className="flex size-11 items-center justify-center hover:text-lamp"
+                        >
+                            {session.user?.image ? (
+                                <Image src={session.user.image} alt={session.user?.name || 'User'} width={36} height={36} className="notch size-9" />
+                            ) : (
+                                <PixelIcon name="user" />
+                            )}
+                        </button>
 
-                    {showUserMenu && (
-                        <div className="panel absolute right-0 top-full w-60 py-2">
-                            <div className="px-4 pb-2">
-                                <p className="truncate font-semibold">{session.user?.name || 'User'}</p>
-                                <p className="truncate text-sm text-mist">{session.user?.email}</p>
+                        {showUserMenu && (
+                            <div className="panel absolute right-0 top-full w-60 py-2">
+                                <div className="px-4 pb-2">
+                                    <p className="truncate font-semibold">{session.user?.name || 'User'}</p>
+                                    <p className="truncate text-sm text-mist">{session.user?.email}</p>
+                                </div>
+                                <button className={menuItem} onClick={() => { setShowUserMenu(false); router.push('/profile'); }}>
+                                    <PixelIcon name="user" className="size-5" />Profile
+                                </button>
+                                <button className={menuItem} onClick={() => { setShowUserMenu(false); router.push('/leaderboard'); }}>
+                                    <PixelIcon name="trophy" className="size-5" />Leaderboard
+                                </button>
+                                <button className={menuItem} onClick={() => { setShowUserMenu(false); signOut(); }}>
+                                    <PixelIcon name="exit" className="size-5" />Sign Out
+                                </button>
                             </div>
-                            <button className={menuItem} onClick={() => { setShowUserMenu(false); router.push('/profile'); }}>
-                                <PixelIcon name="user" className="size-5" />Profile
-                            </button>
-                            <button className={menuItem} onClick={() => { setShowUserMenu(false); router.push('/leaderboard'); }}>
-                                <PixelIcon name="trophy" className="size-5" />Leaderboard
-                            </button>
-                            <button className={menuItem} onClick={() => { setShowUserMenu(false); signOut(); }}>
-                                <PixelIcon name="exit" className="size-5" />Sign Out
-                            </button>
-                        </div>
-                    )}
-                </div>
-            ) : (
-                <button onClick={signIn} className="flex min-h-11 items-center gap-2 px-2 font-medium hover:text-lamp">
-                    <PixelIcon name="user" className="size-6 sm:hidden" />
-                    <span className="sr-only sm:not-sr-only">เข้าสู่ระบบ</span>
-                </button>
-            )}
+                        )}
+                    </div>
+                ) : (
+                    <button onClick={signIn} className="flex min-h-11 items-center gap-2 px-2 font-medium hover:text-lamp">
+                        <PixelIcon name="user" className="size-6 sm:hidden" />
+                        <span className="sr-only sm:not-sr-only">เข้าสู่ระบบ</span>
+                    </button>
+                )}
+            </div>
         </header>
     );
 }

@@ -1,0 +1,17 @@
+import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
+
+/** Volumes from 0 (off) to 1, remembered in this browser. */
+interface SettingsState {
+  effects: number;
+  voice: number;
+  set: (patch: Partial<Pick<SettingsState, 'effects' | 'voice'>>) => void;
+}
+
+export const useSettingsStore = create<SettingsState>()(
+  persist(
+    (set) => ({ effects: 1, voice: 1, set: (patch) => set(patch) }),
+    // The settings button loads the saved values after the first render, so server and browser HTML match
+    { name: 'echotypes-settings', skipHydration: true },
+  ),
+);

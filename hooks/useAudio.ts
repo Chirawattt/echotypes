@@ -1,4 +1,5 @@
 import { useRef, useCallback, useEffect } from 'react';
+import { useSettingsStore } from '@/lib/stores/settingsStore';
 import { registerAudioRef, unregisterAudioRef } from '@/lib/cleanup';
 
 export function useAudio() {
@@ -11,8 +12,10 @@ export function useAudio() {
 
     // Audio functions
     const playSound = useCallback((audioRef: React.RefObject<HTMLAudioElement | null>, volume = 0.7) => {
-        if (audioRef.current) {
-            audioRef.current.volume = volume;
+        const { effects } = useSettingsStore.getState();
+        // Off means not played at all, because iPhones ignore the volume below
+        if (audioRef.current && effects > 0) {
+            audioRef.current.volume = volume * effects;
             audioRef.current.currentTime = 0;
             audioRef.current.play().catch(e => console.error(`Error playing sound: ${e}`));
         }

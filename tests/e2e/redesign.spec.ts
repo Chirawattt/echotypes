@@ -135,6 +135,57 @@ test.describe('Night train redesign', () => {
     await expect(typed).toHaveAttribute('data-typed', 'EchoTypes');
   });
 
+  for (const path of ['/', '/play']) {
+    test(`sound settings open from the top bar on ${path} and are remembered`, async ({ page }) => {
+      await page.goto(path);
+      await page.waitForLoadState('networkidle');
+      const effects = page.getByRole('slider', { name: 'เสียงเอฟเฟกต์' });
+      const voice = page.getByRole('slider', { name: 'เสียงอ่านคำศัพท์' });
+      await expect(effects).toBeHidden();
+      await page.getByRole('button', { name: 'ตั้งค่า' }).click();
+      await expect(effects).toHaveValue('100');
+      await effects.fill('30');
+      await voice.fill('0');
+      await expect(page.getByText('โหมด Echo ต้องได้ยินเสียงนี้ถึงจะเล่นได้')).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(effects).toBeHidden();
+      await page.reload();
+      await page.waitForLoadState('networkidle');
+      await page.getByRole('button', { name: 'ตั้งค่า' }).click();
+      await expect(effects).toHaveValue('30');
+      await expect(voice).toHaveValue('0');
+    });
+  }
+
+  test('effects follow the setting, and closing it mid-run gives typing back to the answer', async ({ page }) => {
+    await page.addInitScript(() => {
+      const played: [string, number][] = [];
+      Object.assign(window, { played });
+      HTMLMediaElement.prototype.play = function () { played.push([this.src, this.volume]); return Promise.resolve(); };
+    });
+    const plays = (name: string) => page.evaluate((n) => (window as unknown as { played: [string, number][] }).played.filter(([src]) => src.includes(n)).map(([, v]) => v), name);
+    await serveWord(page, 'kitchen');
+    const input = await startRun(page, '/play/typing/dda/play?style=practice&time=60');
+    const gear = page.getByRole('button', { name: 'ตั้งค่า' });
+
+    await gear.click();
+    await page.getByRole('slider', { name: 'เสียงเอฟเฟกต์' }).fill('50');
+    await page.keyboard.press('Escape');
+    await expect(gear).not.toBeFocused();
+    await page.keyboard.type('nope');
+    await expect(input).toHaveValue('nope');
+    await page.keyboard.press('Enter');
+    await expect.poll(() => plays('/incorrect')).toEqual([expect.closeTo(0.35, 5)]);
+
+    await gear.click();
+    await page.getByRole('slider', { name: 'เสียงเอฟเฟกต์' }).fill('0');
+    await page.keyboard.press('Escape');
+    await input.fill('nope');
+    await input.press('Enter');
+    await expect(input).toHaveValue('');
+    expect(await plays('/incorrect')).toHaveLength(1);
+  });
+
   // Each page is opened directly, so there is no browser history to lean on.
   for (const [from, to] of [
     ['/play', '/'],

@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useEffect, useState, useCallback } from "react";
 import ModeBoard from "@/components/ModeBoard";
+import SettingsMenu from "@/components/SettingsMenu";
 import TypingTitle from "@/components/TypingTitle";
 import PixelIcon from "@/components/ui/PixelIcon";
 import WelcomeBackToast from "@/components/ui/WelcomeBackToast";
@@ -80,13 +81,13 @@ function HomeContent() {
   // Show loading only while checking registration for authenticated users or redirecting
   if ((status === "authenticated" && userRegistered === null) || isRedirecting) return <Loading />;
 
-  const navLink = "flex min-h-11 items-center gap-2 font-medium hover:text-lamp";
+  const navLink = "flex min-h-11 items-center whitespace-nowrap gap-2 font-medium hover:text-lamp";
 
   return (
     <main id="page-main" className="flex min-h-dvh flex-col px-4 sm:px-10">
       <WelcomeBackToast show={showWelcomeToast} userName={session?.user?.name || undefined} onClose={handleCloseWelcomeToast} />
 
-      <nav className="flex h-16 items-center justify-end gap-5 sm:gap-8">
+      <nav className="flex h-16 items-center justify-end gap-2 min-[360px]:gap-3 sm:gap-8">
         <Link href="/leaderboard" data-testid="home-leaderboard" className={navLink}>
           <PixelIcon name="trophy" className="size-5" />อันดับ
         </Link>
@@ -94,6 +95,7 @@ function HomeContent() {
           <PixelIcon name="user" className="size-5" />โปรไฟล์
         </Link>
         {!session && <Link href="/auth/signin" className={navLink}>เข้าสู่ระบบ</Link>}
+        <SettingsMenu className="-mr-2.5" />
       </nav>
 
       <div className="mx-auto grid w-full max-w-7xl gap-6 pt-[2vh] lg:grid-cols-[1fr_minmax(0,34rem)] lg:gap-12 lg:pt-[7vh]">

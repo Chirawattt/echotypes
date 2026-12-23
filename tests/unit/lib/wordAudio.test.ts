@@ -7,6 +7,7 @@ const root = path.resolve(__dirname, '../../..');
 describe('wordAudio', () => {
   let audio: Audio;
   let sources: { onended?: () => void; start: jest.Mock; stop: jest.Mock }[];
+  let gains: { gain: { value: number } }[];
   let speak: jest.Mock;
   const flush = async () => { for (let i = 0; i < 10; i++) await Promise.resolve(); };
 
@@ -14,13 +15,15 @@ describe('wordAudio', () => {
     jest.resetModules();
     jest.useFakeTimers();
     sources = [];
+    gains = [];
     speak = jest.fn();
     Object.assign(window, {
       AudioContext: jest.fn(() => ({
         state: 'running',
         decodeAudioData: async () => ({}),
+        createGain: () => { const gain = { gain: { value: 1 }, connect: jest.fn() }; gains.push(gain); return gain; },
         createBufferSource: () => {
-          const source = { connect: jest.fn(), start: jest.fn(), stop: jest.fn() };
+          const source = { connect: jest.fn((node) => node), start: jest.fn(), stop: jest.fn() };
           sources.push(source);
           return source;
         },
@@ -34,6 +37,17 @@ describe('wordAudio', () => {
     audio = jest.requireActual('@/lib/wordAudio');
   });
   afterEach(() => { jest.useRealTimers(); jest.restoreAllMocks(); });
+
+  it('plays at the volume from the settings, and still reports the end when it is off', async () => {
+    const { useSettingsStore } = jest.requireActual('@/lib/stores/settingsStore');
+    const done = jest.fn();
+    useSettingsStore.getState().set({ voice: 0 });
+    void audio.playWord('kitchen', done);
+    await flush();
+    expect(gains[0].gain.value).toBe(0);
+    sources[0].onended?.();
+    expect(done).toHaveBeenCalledTimes(1);
+  });
 
   it('plays the recording and reports the end once', async () => {
     const done = jest.fn();

@@ -3,6 +3,8 @@
  * Words without a recording fall back to the browser's own voice.
  */
 
+import { useSettingsStore } from '@/lib/stores/settingsStore';
+
 let context: AudioContext | null = null;
 let source: AudioBufferSourceNode | null = null;
 let playId = 0;
@@ -62,6 +64,7 @@ const speakWithBrowser = (word: string, done: () => void) => {
     const utterance = new SpeechSynthesisUtterance(word);
     utterance.lang = 'en-US';
     utterance.rate = 0.8;
+    utterance.volume = useSettingsStore.getState().voice;
     utterance.onend = done;
     utterance.onerror = done;
     window.speechSynthesis.speak(utterance);
@@ -86,7 +89,9 @@ export const playWord = async (word: string, onDone?: () => void) => {
 
     source = context.createBufferSource();
     source.buffer = buffer;
-    source.connect(context.destination);
+    const gain = context.createGain();
+    gain.gain.value = useSettingsStore.getState().voice;
+    source.connect(gain).connect(context.destination);
     source.onended = done;
     source.start(); // while the audio is still locked this waits for the first tap
 };
