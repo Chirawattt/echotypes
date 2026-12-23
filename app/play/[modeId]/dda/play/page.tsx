@@ -75,7 +75,7 @@ function DDAGamePlayPageContent() {
             lit: Math.min(16, 2 + score),
             level: currentDifficultyLevel,
             hops: score,
-            arrived: status === 'gameOver',
+            arrived: status === 'gameOver' || status === 'levelUp',
         });
     }, [hasFire, energy, maxEnergy, heatLevel, score, currentDifficultyLevel, status]);
     useEffect(() => () => useSceneStore.getState().park(), []);
@@ -153,7 +153,7 @@ function DDAGamePlayPageContent() {
         return <LoadingWords />;
     }
 
-    if (gameLogic.status === 'countdown') {
+    if (gameLogic.status === 'countdown' || gameLogic.status === 'levelUp') {
         return <CountdownToGame />;
     }
 

@@ -6,6 +6,7 @@ export function useAudio() {
     // Audio refs
     const keypressAudioRef = useRef<HTMLAudioElement | null>(null);
     const correctAudioRef = useRef<HTMLAudioElement | null>(null);
+    const levelUpAudioRef = useRef<HTMLAudioElement | null>(null);
     const incorrectAudioRef = useRef<HTMLAudioElement | null>(null);
     const completedAudioRef = useRef<HTMLAudioElement | null>(null);
     const countdownAudioRef = useRef<HTMLAudioElement | null>(null);
@@ -25,6 +26,7 @@ export function useAudio() {
     useEffect(() => {
         keypressAudioRef.current = new Audio('/sounds/keypress.mp3');
         correctAudioRef.current = new Audio('/sounds/correct.mp3');
+        levelUpAudioRef.current = new Audio('/sounds/level-up.mp3');
         incorrectAudioRef.current = new Audio('/sounds/incorrect.mp3');
         completedAudioRef.current = new Audio('/sounds/completed.wav');
         countdownAudioRef.current = new Audio('/sounds/countdown.mp3');
@@ -32,6 +34,7 @@ export function useAudio() {
         // Register audio refs for cleanup
         registerAudioRef(keypressAudioRef);
         registerAudioRef(correctAudioRef);
+        registerAudioRef(levelUpAudioRef);
         registerAudioRef(incorrectAudioRef);
         registerAudioRef(completedAudioRef);
         registerAudioRef(countdownAudioRef);
@@ -39,6 +42,7 @@ export function useAudio() {
         return () => {
             unregisterAudioRef(keypressAudioRef);
             unregisterAudioRef(correctAudioRef);
+            unregisterAudioRef(levelUpAudioRef);
             unregisterAudioRef(incorrectAudioRef);
             unregisterAudioRef(completedAudioRef);
             unregisterAudioRef(countdownAudioRef);
@@ -48,6 +52,7 @@ export function useAudio() {
     return {
         keypressAudioRef,
         correctAudioRef,
+        levelUpAudioRef,
         incorrectAudioRef,
         completedAudioRef,
         countdownAudioRef,

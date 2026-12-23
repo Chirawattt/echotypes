@@ -61,6 +61,7 @@ export const createMockGameState = (overrides = {}) => ({
 export const createMockAudioHooks = () => ({
   playSound: jest.fn(),
   correctAudioRef: { current: null },
+  levelUpAudioRef: { current: null },
   incorrectAudioRef: { current: null },
   completedAudioRef: { current: null },
   countdownAudioRef: { current: null },

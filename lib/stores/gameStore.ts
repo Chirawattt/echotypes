@@ -4,7 +4,8 @@ import { ScoreCalculation } from '@/lib/scoring';
 import { ddaConfig } from '@/lib/ddaConfig';
 import { clearC2WordHistory } from '@/lib/ddaWords';
 
-export type GameStatus = 'loading' | 'countdown' | 'playing' | 'gameOver';
+// levelUp is a rest at the new station; it leads into another countdown
+export type GameStatus = 'loading' | 'countdown' | 'playing' | 'levelUp' | 'gameOver';
 
 // DDA Types
 export interface DdaState {

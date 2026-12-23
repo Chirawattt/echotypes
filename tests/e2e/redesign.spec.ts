@@ -187,6 +187,97 @@ test.describe('Night train redesign', () => {
     expect(await plays('/incorrect')).toHaveLength(1);
   });
 
+  test('levelling up gives a rest, counts down and carries on without spending run time', async ({ page }) => {
+    await page.addInitScript(() => {
+      const played: string[] = [];
+      Object.assign(window, { played });
+      HTMLMediaElement.prototype.play = function () { played.push(this.src); return Promise.resolve(); };
+    });
+    const plays = (name: string) => page.evaluate((n) => (window as unknown as { played: string[] }).played.filter((src) => src.includes(n)).length, name);
+    await serveWord(page, 'kitchen');
+    const input = await startRun(page, '/play/typing/dda/play?style=practice&time=60&level=1');
+    const secondsLeft = async () => parseInt(await page.getByText(/^\d+วินาที$/).innerText());
+    for (let i = 0; i < 9; i++) {
+      await input.fill('kitchen');
+      await input.press('Enter');
+      await expect(input).toHaveValue('');
+    }
+    expect(await plays('/level-up')).toBe(0);
+    const before = await secondsLeft();
+    await input.fill('kitchen');
+    await input.press('Enter');
+
+    await expect(page.getByRole('heading', { name: 'ได้เลื่อนระดับแล้ว' })).toBeVisible();
+    await expect(page.getByText('พักหายใจสักครู่')).toBeVisible();
+    await expect(input).toHaveCount(0);
+    expect(await plays('/level-up')).toBe(1);
+    expect(await plays('/correct')).toBe(9);
+    await expect(page.getByText('เตรียมเล่นต่อใน')).toBeVisible();
+    await expect(input).toBeFocused({ timeout: 8000 });
+    expect(before - (await secondsLeft())).toBeLessThanOrEqual(2); // the rest itself takes over 6 seconds
+    await expect(page.locator('footer')).toContainText('10');
+  });
+
+  test('Echo shows the answer before the level-up rest and stays quiet until play resumes', async ({ page }) => {
+    test.setTimeout(90000);
+    await serveWord(page, 'kitchen');
+    const input = await startRun(page, '/play/echo/dda/play?style=practice&level=1');
+    const spoken = () => page.evaluate(() => (window as Window & { __ECHO_SPOKEN__?: boolean }).__ECHO_SPOKEN__);
+    for (let i = 0; i < 10; i++) {
+      await expect(input).toBeEnabled();
+      await input.fill('kitchen');
+      await input.press('Enter');
+      await expect(page.getByText('ถูกต้อง', { exact: true })).toBeVisible();
+      if (i < 9) await expect(page.getByText('ถูกต้อง', { exact: true })).toBeHidden();
+    }
+    await page.waitForTimeout(500);
+    await expect(page.getByText('ความหมาย', { exact: true })).toBeVisible();
+    await page.evaluate(() => { (window as Window & { __ECHO_SPOKEN__?: boolean }).__ECHO_SPOKEN__ = false; });
+    await expect(page.getByText('เตรียมเล่นต่อใน')).toBeVisible();
+    expect(await spoken()).toBe(false);
+    await expect(input).toBeEnabled({ timeout: 8000 });
+    await expect.poll(spoken).toBe(true);
+  });
+
+  test('Echo challenge starts the answer clock only once the word after the rest has been heard', async ({ page }) => {
+    test.setTimeout(90000);
+    await serveWord(page, 'kitchen');
+    const input = await startRun(page, '/play/echo/dda/play?style=challenge&level=1');
+    const clock = page.getByText(/^\d\.\d$/);
+    for (let i = 0; i < 10; i++) {
+      await expect(clock).not.toHaveText('5.0', { timeout: 10000 });
+      await input.fill('kitchen');
+      await input.press('Enter');
+      await expect(page.getByText('ถูกต้อง', { exact: true })).toBeVisible();
+      if (i < 9) await expect(page.getByText('ถูกต้อง', { exact: true })).toBeHidden();
+    }
+    await expect(page.getByText('เตรียมเล่นต่อใน')).toBeVisible();
+    await expect(input).toBeVisible({ timeout: 8000 });
+    await page.waitForTimeout(250);
+    await expect(clock).toHaveText('5.0', { timeout: 1 });
+    await expect(clock).not.toHaveText('5.0', { timeout: 10000 });
+  });
+
+  for (const mode of ['echo', 'memory']) {
+    test(`dropping a level in ${mode} keeps the run going with a new word`, async ({ page }) => {
+      await serveWord(page, 'kitchen');
+      const input = await startRun(page, `/play/${mode}/dda/play?style=practice&level=2`);
+      for (const livesLeft of [2, 1]) {
+        await expect(input).toBeEnabled({ timeout: 10000 });
+        await input.fill('wrong');
+        await input.press('Enter');
+        await expect(page.getByLabel(`เหลือหัวใจ ${livesLeft} จาก 3`)).toBeVisible();
+        await expect(input).toHaveValue('', { timeout: 5000 });
+      }
+      await expect(page.getByText('ย้อนกลับไปสถานี')).toBeVisible();
+      await expect(input).toBeEnabled({ timeout: 10000 });
+      await input.fill('kitchen');
+      await input.press('Enter');
+      await expect(page.getByText('ถูกต้อง', { exact: true })).toBeVisible();
+      await expect(page.locator('footer')).toContainText('1');
+    });
+  }
+
   test('music starts after 3 seconds, fades in to 80%, follows the setting and stays out of Echo runs', async ({ page }) => {
     test.setTimeout(90000);
     await page.addInitScript(() => {

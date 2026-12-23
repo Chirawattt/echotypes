@@ -97,7 +97,8 @@ export function useGameEvents({
         if (modeId === 'typing') {
             
             if (isAnswerCorrect) {
-                playSound(correctAudioRef);
+                // The level-up sound follows at once, so it plays alone
+                if (!ddaResult.levelChanged) playSound(correctAudioRef);
                 setScore((prev) => prev + 1);
                 setIsCorrect(true);
                 incrementStreak();
@@ -177,7 +178,8 @@ export function useGameEvents({
 
         setTimeout(() => {
             const newLives = isAnswerCorrect ? lives : lives - 1;
-            const isLastWord = currentWordIndex === words.length - 1;
+            // A level change has already dealt new words
+            const isLastWord = currentWordIndex === words.length - 1 && !ddaResult.levelChanged;
 
             if (newLives <= 0) {
                 // Only play completed sound for typing mode

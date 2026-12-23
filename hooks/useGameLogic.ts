@@ -143,11 +143,12 @@ export function useGameLogic({ modeId, gameStyle, selectedTime, startLevel = dda
         audio.playSound(audio.incorrectAudioRef, 0.8);
 
         // Update DDA Performance for incorrect answer
-        dda.handleDdaUpdate(false);
+        const ddaResult = dda.handleDdaUpdate(false);
 
         setTimeout(() => {
             const newLives = lives - 1;
-            const isLastWord = currentWordIndex === words.length - 1;
+            // A level change has already dealt new words
+            const isLastWord = currentWordIndex === words.length - 1 && !ddaResult.levelChanged;
 
             if (newLives <= 0) {
                 // Only play completed sound for non-echo modes
@@ -424,6 +425,12 @@ export function useGameLogic({ modeId, gameStyle, selectedTime, startLevel = dda
 
     // Simple countdown logic (back to original)
     useEffect(() => {
+        if (status === 'levelUp') {
+            setCountdown(3);
+            audio.playSound(audio.levelUpAudioRef);
+            const rest = setTimeout(() => setStatus('countdown'), 2500);
+            return () => clearTimeout(rest);
+        }
         if (status === 'countdown') {
             
             // Clear any pending speech synthesis before countdown starts
@@ -432,16 +439,18 @@ export function useGameLogic({ modeId, gameStyle, selectedTime, startLevel = dda
             setCountdown(3);
             audio.playSound(audio.countdownAudioRef);
             let countdownRef = 3;
+            let start: NodeJS.Timeout;
             const interval = setInterval(() => {
                 countdownRef -= 1;
                 setCountdown(countdownRef);
                 if (countdownRef <= 0) {
                     clearInterval(interval);
-                    setTimeout(() => setStatus('playing'), 1000);
+                    start = setTimeout(() => setStatus('playing'), 1000);
                 }
             }, 1000);
             return () => {
                 clearInterval(interval);
+                clearTimeout(start);
             };
         }
         inputRef.current?.focus();
@@ -745,10 +754,10 @@ export function useGameLogic({ modeId, gameStyle, selectedTime, startLevel = dda
 
     // รีเซ็ต total words played เมื่อเริ่มเกมใหม่หรือ restart
     useEffect(() => {
-        if (status === 'countdown') {
+        if (status === 'countdown' && !startTime) {
             setTotalWordsPlayed(0);
         }
-    }, [status]);
+    }, [status, startTime]);
 
     const returnObject = {
         // State
