@@ -215,6 +215,7 @@ test.describe('Night train redesign', () => {
     await page.keyboard.press('Escape');
 
     await page.getByRole('link', { name: /Echo Mode/ }).click();
+    await expect(page).toHaveURL(/echo\/dda$/, { timeout: 15000 }); // the home page has a start button too
     await page.getByRole('button', { name: 'เริ่มเล่น' }).click();
     await expect(page).toHaveURL(/echo\/dda\/play/);
     await expect.poll(level).toBeCloseTo(0, 2);

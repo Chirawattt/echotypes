@@ -430,7 +430,7 @@ export function useGameLogic({ modeId, gameStyle, selectedTime, startLevel = dda
             speech.cancelSpeech();
 
             setCountdown(3);
-            audio.playSound(audio.countdownAudioRef, 0.5);
+            audio.playSound(audio.countdownAudioRef);
             let countdownRef = 3;
             const interval = setInterval(() => {
                 countdownRef -= 1;
