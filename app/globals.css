@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
 @theme inline {
-  --font-sans: var(--font-k2d), sans-serif;
-  --font-pixel: var(--font-jersey), var(--font-k2d), sans-serif;
+  --font-sans: var(--font-chakra), sans-serif;
+  --font-pixel: var(--font-jersey), var(--font-chakra), sans-serif;
 
   --color-night: #1b1a3a;
   --color-dusk: #2a2a5c;

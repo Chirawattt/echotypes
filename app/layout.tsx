@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Jersey_10, K2D } from "next/font/google";
+import { Jersey_10, Chakra_Petch } from "next/font/google";
 import "./globals.css";
 import BackgroundMusic from "@/components/BackgroundMusic";
 import Header from "@/components/layout/header";
@@ -13,10 +13,10 @@ const jersey = Jersey_10({
   display: "swap",
 });
 
-const k2d = K2D({
+const chakra = Chakra_Petch({
   subsets: ["thai", "latin"],
   weight: ["400", "500", "600", "700"],
-  variable: "--font-k2d",
+  variable: "--font-chakra",
   display: "swap",
 });
 
@@ -43,7 +43,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="th" className={`${jersey.variable} ${k2d.variable}`}>
+    <html lang="th" className={`${jersey.variable} ${chakra.variable}`}>
       <body className="font-sans">
         <AuthProvider>
           <SceneCanvas />
