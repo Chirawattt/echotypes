@@ -27,6 +27,7 @@ export const metadata: Metadata = {
   authors: [{ name: "EchoTypes Team" }],
   icons: {
     icon: "/favicon.ico",
+    apple: "/images/apple-icon.png",
   },
 };
 

@@ -111,8 +111,10 @@ export default function Header() {
                 onClick={handleHomeClick}
                 title="Go to Home Page"
                 aria-label="Go home"
-                className="absolute left-1/2 min-h-11 -translate-x-1/2 px-2 font-pixel text-3xl leading-none hover:text-lamp"
+                className="absolute left-1/2 flex min-h-11 -translate-x-1/2 items-center gap-1 px-2 font-pixel text-3xl leading-none hover:text-lamp"
             >
+                {/* eslint-disable-next-line @next/next/no-img-element -- pixel art, shown at its own size */}
+                <img src="/images/echotype-logo-32.png" alt="" width={32} height={32} className="-mt-1 shrink-0 max-[359px]:hidden [image-rendering:pixelated]" />
                 EchoTypes
             </button>
 
