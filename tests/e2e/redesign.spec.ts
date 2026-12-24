@@ -97,6 +97,26 @@ test.describe('Night train redesign', () => {
     throw new Error(`${missed} never came back`);
   });
 
+  test('a signed-in player gets stations from the account, not from this browser', async ({ page }) => {
+    await page.route('**/api/auth/session', (route) => route.fulfill({ json: { user: { id: 'u1', name: 'Tester', email: 't@example.com' }, expires: '2999-01-01' } }));
+    await page.route('**/api/progress?*', (route) => route.fulfill({ json: { level: route.request().url().includes('style=challenge') ? 4 : 1 } }));
+    await page.addInitScript(() => localStorage.setItem('echotypes-reached-echo-practice', '6'));
+    await page.goto('/play/echo/dda');
+    await expect(page.getByRole('radio', { name: 'B2' })).toBeChecked();
+    await page.getByText('โหมดฝึกฝน').click();
+    await expect(page.getByRole('radio', { name: 'A2' })).toBeDisabled();
+  });
+
+  test('a signed-in run saves the station it reaches to the account', async ({ page }) => {
+    await serveWord(page, 'kitchen');
+    await page.route('**/api/auth/session', (route) => route.fulfill({ json: { user: { id: 'u1', name: 'Tester', email: 't@example.com' }, expires: '2999-01-01' } }));
+    await page.route('**/api/progress', (route) => route.fulfill({ json: { success: true } }));
+    const saved = page.waitForRequest((r) => r.url().endsWith('/api/progress') && r.method() === 'POST', { timeout: 25000 });
+    await page.goto('/play/echo/dda/play?style=challenge&level=3');
+    expect((await saved).postDataJSON()).toEqual({ mode: 'echo', style: 'challenge', level: 3 });
+    expect(await page.evaluate(() => localStorage.getItem('echotypes-reached-echo-challenge'))).toBeNull();
+  });
+
   test('a run can start from the furthest station reached in that mode', async ({ page }) => {
     await serveWord(page, 'kitchen');
     await page.goto('/play/echo/dda');

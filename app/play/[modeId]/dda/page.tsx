@@ -49,12 +49,19 @@ export default function DDAPreGamePage() {
   const [reached, setReached] = useState(1);
   const [level, setLevel] = useState(1);
 
-  // Only the browser knows this, so it arrives after the first render
+  // Only the browser knows who is playing, so this arrives after the first render
   useEffect(() => {
-    const furthest = getReachedLevel(modeId, style);
-    setReached(furthest);
-    setLevel(furthest);
-  }, [modeId, style]);
+    if (status === "loading") return;
+    let stale = false;
+    setReached(1);
+    setLevel(1);
+    getReachedLevel(modeId, style, status === "authenticated").then((furthest) => {
+      if (stale) return;
+      setReached(furthest);
+      setLevel(furthest);
+    });
+    return () => { stale = true; };
+  }, [modeId, style, status]);
 
   const mode = findMode(modeId);
   if (!mode) {

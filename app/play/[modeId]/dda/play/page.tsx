@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { useParams, useSearchParams } from 'next/navigation';
+import { useSession } from 'next-auth/react';
 import { Suspense } from 'react';
 import { useGameLogic } from '@/hooks/useGameLogic';
 import { useDeviceDetection } from '@/hooks/useDeviceDetection';
@@ -63,9 +64,12 @@ function DDAGamePlayPageContent() {
     const hasFire = modeId === 'typing' && gameStyle === 'challenge';
 
     // Reaching a level unlocks it as a starting station
+    const { status: authStatus } = useSession();
     useEffect(() => {
-        if (status === 'playing') saveReachedLevel(modeId, gameStyle, currentDifficultyLevel);
-    }, [status, modeId, gameStyle, currentDifficultyLevel]);
+        if (status === 'playing' && authStatus !== 'loading') {
+            saveReachedLevel(modeId, gameStyle, currentDifficultyLevel, authStatus === 'authenticated');
+        }
+    }, [status, modeId, gameStyle, currentDifficultyLevel, authStatus]);
 
     // The scene mirrors the run
     useEffect(() => {
