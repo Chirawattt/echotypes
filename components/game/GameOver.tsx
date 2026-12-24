@@ -6,7 +6,7 @@ import { findMode } from "@/lib/modes";
 import { playWord } from "@/lib/wordAudio";
 import Loading from "@/components/ui/Loading";
 
-export default function GameOver({ modeId, handleRestartGame, handleHomeNavigation, gameStyle, totalChallengeScore, sessionBestStreak, bestWpmAllStyles, bestStreakAllStyles, timeSpent, scoreSave }: {
+export default function GameOver({ modeId, handleRestartGame, handleHomeNavigation, gameStyle, totalChallengeScore, sessionBestStreak, bestWpmAllStyles, bestStreakAllStyles, timeSpent, scoreSave, beatenBest }: {
     modeId: string;
     handleRestartGame: () => void;
     handleHomeNavigation?: () => void;
@@ -18,6 +18,7 @@ export default function GameOver({ modeId, handleRestartGame, handleHomeNavigati
     bestStreakAllStyles?: number;
     timeSpent?: { minutes: number; seconds: number };
     scoreSave?: 'saving' | 'saved' | 'failed' | null;
+    beatenBest?: number | null;
 }) {
 
     const router = useRouter();
@@ -81,6 +82,15 @@ export default function GameOver({ modeId, handleRestartGame, handleHomeNavigati
                     <p className="font-semibold">{findMode(modeId)?.name} {gameStyle === 'challenge' ? 'แบบท้าทาย' : 'แบบฝึกฝน'}</p>
                     <p className="mt-2 font-pixel text-8xl leading-[0.85] sm:text-9xl">{displayScore}</p>
                     <p className="text-lg font-medium">{gameStyle === 'challenge' ? 'คะแนน' : modeId === 'typing' ? 'คำ หลังหักคำที่ผิด' : 'คำที่ถูก'}</p>
+                    {beatenBest != null && (
+                        <div className="mt-4">
+                            {/* Stamped on the stub, the way a ticket is */}
+                            <p className="stamp inline-flex -rotate-3 items-center gap-2 border-4 border-night bg-lamp px-3 py-1 text-xl font-bold">
+                                <PixelIcon name="trophy" />สถิติใหม่!
+                            </p>
+                            <p className="mt-2 font-medium">สถิติเดิม {beatenBest} เพิ่มขึ้น +{displayScore - beatenBest}</p>
+                        </div>
+                    )}
                 </div>
                 <dl className="grid content-center px-6 py-4 sm:px-8">
                     {facts.map(([label, value]) => (

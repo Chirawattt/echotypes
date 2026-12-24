@@ -201,6 +201,29 @@
   75% { transform: translateX(2px); }
 }
 
+/* Lands like a rubber stamp. Uses scale, so it stacks with translate and rotate utilities */
+.stamp {
+  animation: stamp 0.35s steps(4);
+}
+
+@keyframes stamp {
+  from { scale: 2; opacity: 0; }
+}
+
+/* A four-pointed pixel sparkle */
+.pixel-star {
+  clip-path: polygon(40% 0, 60% 0, 60% 40%, 100% 40%, 100% 60%, 60% 60%, 60% 100%, 40% 100%, 40% 60%, 0 60%, 0 40%, 40% 40%);
+}
+
+.record-pop {
+  animation: record-pop 0.55s cubic-bezier(.22, 1, .36, 1) 0.2s backwards;
+}
+
+@keyframes record-pop {
+  from { opacity: 0; translate: 0 0.75rem; scale: 0.5; }
+  60% { opacity: 1; scale: 1.18; }
+}
+
 @keyframes blink {
   50% {
     opacity: 0.25;

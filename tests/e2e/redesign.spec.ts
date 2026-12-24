@@ -378,6 +378,32 @@ test.describe('Night train redesign', () => {
     await expect(page.getByTestId('danger-edge')).toBeVisible({ timeout: 30000 });
   });
 
+  test('beating the best score is announced during the run and on the results', async ({ page }) => {
+    await serveWord(page, 'kitchen');
+    const input = await startRun(page, '/play/typing/dda/play?style=practice');
+    const answer = async (score: string) => {
+      await input.fill('kitchen');
+      await input.press('Enter');
+      await expect(page.locator('.score-pop')).toHaveText('+1');
+      await expect(page.getByText(score, { exact: true }).first()).toBeAttached();
+    };
+    const end = () => page.getByRole('button', { name: 'จบเกม' }).click();
+    await answer('1');
+    await end();
+    await expect(page.getByText('สถิติใหม่!')).toHaveCount(0); // nothing to beat yet
+    await page.getByTestId('restart-game').click({ timeout: 10000 });
+    await expect(input).toBeEnabled({ timeout: 15000 });
+    await expect(page.getByText('ดีที่สุด 1', { exact: true })).toBeVisible();
+    await answer('1');
+    await answer('2');
+    await expect(page.getByText('ทำลายสถิติแล้ว!')).toBeAttached();
+    // The ball lands on the score and leaves the tag behind
+    await expect(page.getByTestId('record-tag')).toBeVisible({ timeout: 6000 });
+    await expect(page.getByText('ดีที่สุด 2', { exact: true })).toBeHidden();
+    await end();
+    await expect(page.getByText('สถิติใหม่!')).toBeVisible({ timeout: 10000 });
+  });
+
   test('a run has an end button instead of back, and ending it shows the results', async ({ page }) => {
     await serveWord(page, 'kitchen');
     await startRun(page, '/play/echo/dda/play?style=practice');
