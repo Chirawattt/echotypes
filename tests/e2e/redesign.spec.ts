@@ -274,7 +274,7 @@ test.describe('Night train redesign', () => {
     const input = await startRun(page, '/play/echo/dda/play?style=challenge&level=1');
     const clock = page.getByText(/^\d\.\d$/);
     for (let i = 0; i < 10; i++) {
-      await expect(clock).not.toHaveText('5.0', { timeout: 10000 });
+      await expect(clock).not.toHaveText('6.8', { timeout: 10000 });
       await input.fill('kitchen');
       await input.press('Enter');
       await expect(page.getByText('ถูกต้อง', { exact: true })).toBeVisible();
@@ -285,8 +285,8 @@ test.describe('Night train redesign', () => {
     await expect(page.getByText('เตรียมเล่นต่อใน')).toBeVisible();
     await expect(input).toBeVisible({ timeout: 8000 });
     await page.waitForTimeout(250);
-    await expect(clock).toHaveText('5.0', { timeout: 1 });
-    await expect(clock).not.toHaveText('5.0', { timeout: 10000 });
+    await expect(clock).toHaveText('6.8', { timeout: 1 });
+    await expect(clock).not.toHaveText('6.8', { timeout: 10000 });
   });
 
   for (const mode of ['echo', 'memory']) {

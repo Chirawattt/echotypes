@@ -12,6 +12,7 @@ import { useGameStore } from "@/lib/stores/gameStore";
 import AnswerTimer from "../AnswerTimer";
 import Clue, { Answer } from "../Clue";
 import { Word } from "@/lib/types";
+import { answerSeconds } from "@/lib/scoring";
 
 interface MemoryModeProps {
   currentWordObject: Word;
@@ -39,7 +40,8 @@ export default function MemoryMode({
   viewingTime,
   controls,
 }: MemoryModeProps) {
-  const [timeLeft, setTimeLeft] = useState(5.0);
+  const limit = answerSeconds(currentWordObject.word);
+  const [timeLeft, setTimeLeft] = useState(limit);
   const [isTimerActive, setIsTimerActive] = useState(false);
   const timerRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -91,7 +93,7 @@ export default function MemoryMode({
   useLayoutEffect(() => {
     if (!isWordVisible && gameStyle === "challenge") {
       // Start typing phase timer when word becomes hidden
-      setTimeLeft(5.0);
+      setTimeLeft(limit);
       setIsTimerActive(true);
       // Stop display timer
       setIsDisplayTimerActive(false);
@@ -107,7 +109,7 @@ export default function MemoryMode({
         timerRef.current = null;
       }
     }
-  }, [isWordVisible, gameStyle, currentWordIndex]);
+  }, [isWordVisible, gameStyle, currentWordIndex, limit]);
 
   // Start display timer when word becomes visible (memorization phase)
   useLayoutEffect(() => {
@@ -248,7 +250,7 @@ export default function MemoryMode({
           ) : isCorrect ? "ถูกต้อง" : isWrong ? <Answer word={currentWordObject.word} /> : currentWordObject.isRetry ? "เคยพลาดคำนี้ ตอบถูกได้หัวใจคืน" : "พิมพ์คำที่เพิ่งเห็น"
         }
       />
-      {controls && gameStyle === "challenge" && isTimerActive && createPortal(<AnswerTimer timeLeft={timeLeft} />, controls)}
+      {controls && gameStyle === "challenge" && isTimerActive && createPortal(<AnswerTimer timeLeft={timeLeft} max={limit} />, controls)}
     </>
   );
 }
