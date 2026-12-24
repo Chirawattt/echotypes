@@ -101,8 +101,12 @@ test.describe('Night train redesign', () => {
     await serveWord(page, 'kitchen');
     await page.goto('/play/echo/dda');
     await expect(page.getByRole('radio', { name: 'A2' })).toBeDisabled();
-    await page.evaluate(() => localStorage.setItem('echotypes-reached-echo', '3'));
+    await page.evaluate(() => localStorage.setItem('echotypes-reached-echo-challenge', '3'));
     await page.reload();
+    // Each style keeps its own progress
+    await page.getByText('โหมดฝึกฝน').click();
+    await expect(page.getByRole('radio', { name: 'A2' })).toBeDisabled();
+    await page.getByText('โหมดท้าทาย').click();
     await expect(page.getByRole('radio', { name: 'B1' })).toBeChecked();
     await expect(page.getByRole('radio', { name: 'B2' })).toBeDisabled();
     const request = page.waitForRequest(/api\/words.*b1/);

@@ -51,9 +51,10 @@ export default function DDAPreGamePage() {
 
   // Only the browser knows this, so it arrives after the first render
   useEffect(() => {
-    setReached(getReachedLevel(modeId));
-    setLevel(getReachedLevel(modeId));
-  }, [modeId]);
+    const furthest = getReachedLevel(modeId, style);
+    setReached(furthest);
+    setLevel(furthest);
+  }, [modeId, style]);
 
   const mode = findMode(modeId);
   if (!mode) {

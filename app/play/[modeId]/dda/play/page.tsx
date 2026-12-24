@@ -64,8 +64,8 @@ function DDAGamePlayPageContent() {
 
     // Reaching a level unlocks it as a starting station
     useEffect(() => {
-        if (status === 'playing') saveReachedLevel(modeId, currentDifficultyLevel);
-    }, [status, modeId, currentDifficultyLevel]);
+        if (status === 'playing') saveReachedLevel(modeId, gameStyle, currentDifficultyLevel);
+    }, [status, modeId, gameStyle, currentDifficultyLevel]);
 
     // The scene mirrors the run
     useEffect(() => {
