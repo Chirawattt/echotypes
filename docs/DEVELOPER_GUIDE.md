@@ -50,7 +50,7 @@ npm run test ; npm run test:e2e
 - Vercel or similar
 - Required envs:
   - NEXTAUTH_SECRET, NEXTAUTH_URL
-  - SUPABASE_URL, SUPABASE_ANON_KEY
+  - NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY (server only)
   - OAuth provider keys as needed
 
 ## Notes

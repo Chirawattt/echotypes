@@ -57,7 +57,7 @@ export default function BackgroundMusic() {
   useEffect(() => {
     const startsAt = performance.now() + START_AFTER;
     const timer = setTimeout(start, START_AFTER);
-    // Browsers keep sound locked until a tap or key press. Starting a game can also clear the timer above.
+    // Browsers keep sound locked until a tap or key press.
     const wake = () => {
       const context = player.current?.context;
       if (!context) {

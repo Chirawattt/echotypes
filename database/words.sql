@@ -8,7 +8,6 @@ CREATE TABLE "Words" (
 );
 CREATE INDEX idx_words_level ON "Words"(level);
 ALTER TABLE "Words" ENABLE ROW LEVEL SECURITY;
-CREATE POLICY "Public read access to Words" ON "Words" FOR SELECT USING (true);
 
 CREATE OR REPLACE FUNCTION get_random_words(
     p_level TEXT,
@@ -6020,11 +6019,9 @@ INSERT INTO "Words" (word,type,meaning,level) VALUES
 ('zephyr','n.','ลมอ่อนๆ','c2');
 
 -- Data API grants (newer Supabase projects may not add these automatically)
-GRANT USAGE ON SCHEMA public TO anon, service_role;
+GRANT USAGE ON SCHEMA public TO service_role;
 GRANT ALL ON "Users","GameScores","GameSessions","Words" TO service_role;
-GRANT SELECT, UPDATE ON "Users" TO anon;
-GRANT SELECT, INSERT, UPDATE ON "GameScores" TO anon;
-GRANT SELECT, INSERT ON "GameSessions" TO anon;
-GRANT SELECT ON "Words" TO anon;
-GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO anon, service_role;
-GRANT EXECUTE ON FUNCTION get_random_words(TEXT, INT) TO anon, service_role;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO service_role;
+GRANT EXECUTE ON FUNCTION get_random_words(TEXT, INT) TO service_role;
+
+-- Then run lock-down.sql.

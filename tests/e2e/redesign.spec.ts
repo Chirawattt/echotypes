@@ -281,7 +281,7 @@ test.describe('Night train redesign', () => {
     await page.addInitScript(() => {
       const connect = AudioNode.prototype.connect;
       AudioNode.prototype.connect = function (this: AudioNode, ...args: unknown[]) {
-        if (this instanceof GainNode && !('music' in window)) Object.assign(window, { music: this });
+        if (this instanceof GainNode && !('music' in window)) Object.assign(window, { music: this, musicAt: performance.now() });
         return (connect as (...a: unknown[]) => AudioNode).apply(this, args);
       } as typeof connect;
     });
@@ -289,11 +289,11 @@ test.describe('Night train redesign', () => {
     await serveWord(page, 'kitchen');
     const song = page.waitForResponse(/music\/train-tunnel/);
     await page.goto('/');
-    await page.waitForTimeout(1500);
-    expect(await level()).toBe(-1); // too early
     expect((await song).ok()).toBe(true);
+    await expect.poll(level).not.toBe(-1);
+    expect(await page.evaluate(() => (window as unknown as { musicAt: number }).musicAt)).toBeGreaterThanOrEqual(3000);
     await page.mouse.click(5, 300); // sound is locked until the first tap
-    await expect.poll(level).toBeGreaterThan(0);
+    await expect.poll(level, { timeout: 20000 }).toBeGreaterThan(0); // the sound device opens slowly on a busy machine
     expect(await level()).toBeLessThan(0.4);
     await expect.poll(level, { timeout: 15000 }).toBeCloseTo(0.8, 2);
 

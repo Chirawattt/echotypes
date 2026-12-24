@@ -1,3 +1,4 @@
+import { trackTimeout } from '@/lib/cleanup';
 import { useCallback } from 'react';
 import { useGameStore } from '@/lib/stores/gameStore';
 import { getDdaGameSessionWords } from '@/lib/ddaWords';
@@ -31,7 +32,7 @@ export function useDDA({ modeId }: { modeId: string }) {
             setIsTransitioning(true);
 
             // Clean transition - complete word replacement
-            setTimeout(() => {
+            trackTimeout(() => {
                 // Before the words change, so the first new word is not spoken during the rest
                 if (levelledUp && useGameStore.getState().status === 'playing') useGameStore.getState().setStatus('levelUp');
                 try {

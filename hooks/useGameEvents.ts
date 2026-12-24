@@ -1,3 +1,4 @@
+import { trackTimeout } from '@/lib/cleanup';
 import { useCallback } from 'react';
 import { useGameStore } from '@/lib/stores/gameStore';
 
@@ -176,7 +177,7 @@ export function useGameEvents({
             resetStreak();
         }
 
-        setTimeout(() => {
+        trackTimeout(() => {
             const newLives = isAnswerCorrect ? lives : lives - 1;
             // A level change has already dealt new words
             const isLastWord = currentWordIndex === words.length - 1 && !ddaResult.levelChanged;

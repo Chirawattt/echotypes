@@ -15,11 +15,9 @@
     "test:all": "npm run test && npm run test:e2e"
   },
   "dependencies": {
-    "@auth/prisma-adapter": "^2.10.0",
-    "@auth/supabase-adapter": "^1.10.0",
     "@supabase/supabase-js": "^2.52.0",
-    "next": "15.3.3",
-    "next-auth": "^4.24.11",
+    "next": "^15.5.31",
+    "next-auth": "^4.24.15",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "three": "^0.188.0",
@@ -27,7 +25,7 @@
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3",
-    "@playwright/test": "^1.54.1",
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/postcss": "^4",
     "@testing-library/jest-dom": "^6.6.3",
     "@testing-library/react": "^16.3.0",
@@ -38,12 +36,20 @@
     "@types/react-dom": "^19",
     "@types/three": "^0.188.0",
     "eslint": "^9",
-    "eslint-config-next": "15.3.3",
-    "jest": "^30.0.5",
-    "jest-environment-jsdom": "^30.0.5",
+    "eslint-config-next": "^15.5.31",
+    "jest": "^30.5.2",
+    "jest-environment-jsdom": "^30.5.2",
     "msw": "^2.10.4",
     "tailwindcss": "^4",
     "typescript": "^5",
     "whatwg-fetch": "^3.6.20"
+  },
+  "overrides": {
+    "postcss": "^8.5.35",
+    "parse5": "^8.1.1",
+    "glob": "^15.0.10",
+    "test-exclude": {
+      "minimatch": "^11.0.22"
+    }
   }
 }

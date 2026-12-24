@@ -11,11 +11,11 @@ jest.mock('next/server', () => ({
 
 import { GET } from '@/app/api/leaderboard/route'
 
-jest.mock('@/lib/database', () => ({
+jest.mock('@/lib/leaderboard', () => ({
   getLeaderboard: jest.fn(),
 }))
 
-import { getLeaderboard } from '@/lib/database'
+import { getLeaderboard } from '@/lib/leaderboard'
 
 const makeReq = (qs: string) => ({ url: `http://localhost:3000/api/leaderboard${qs}` }) as any
 

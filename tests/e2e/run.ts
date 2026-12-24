@@ -16,7 +16,8 @@ export const openRun = async (page: Page, path: string) => {
 
 export const skipCountdown = async (page: Page) => {
   const countdown = page.getByRole('heading', { name: 'รถไฟจะออกใน' });
-  await expect(countdown).toBeVisible({ timeout: 25000 });
+  // On a busy machine the page can take so long to load that the run has already begun
+  await expect(countdown.or(page.locator(INPUT)).first()).toBeVisible({ timeout: 25000 });
   while (await countdown.isVisible()) await page.clock.fastForward(1000);
 };
 

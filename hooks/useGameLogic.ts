@@ -1,3 +1,4 @@
+import { trackTimeout } from '@/lib/cleanup';
 import { useRef, useCallback, useEffect, useState } from 'react';
 import { useGameStore } from '@/lib/stores/gameStore';
 import { getGameSessionWords } from '@/lib/words-new';
@@ -145,7 +146,7 @@ export function useGameLogic({ modeId, gameStyle, selectedTime, startLevel = dda
         // Update DDA Performance for incorrect answer
         const ddaResult = dda.handleDdaUpdate(false);
 
-        setTimeout(() => {
+        trackTimeout(() => {
             const newLives = lives - 1;
             // A level change has already dealt new words
             const isLastWord = currentWordIndex === words.length - 1 && !ddaResult.levelChanged;
@@ -237,7 +238,7 @@ export function useGameLogic({ modeId, gameStyle, selectedTime, startLevel = dda
             }
             
             // Add loading delay for restart too
-            setTimeout(() => {
+            trackTimeout(() => {
                 setWords(sessionWords);
                 setStatus('countdown'); // Manually set to countdown since we already called resetGame
             }, 600); // Shorter delay for restart
@@ -370,7 +371,7 @@ export function useGameLogic({ modeId, gameStyle, selectedTime, startLevel = dda
                 }
                 
                 // Add a small delay to show loading state to user
-                setTimeout(() => {
+                trackTimeout(() => {
                     initializeGame(sessionWords); // This will set status to 'countdown' and reset timeLeft to 60!
                     
                     // Set custom time AFTER initializeGame for typing practice mode
