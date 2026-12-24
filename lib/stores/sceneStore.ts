@@ -9,9 +9,10 @@ export interface SceneState {
   level: number; // 1..6, a change sends a station past
   hops: number; // goes up by one per correct word
   arrived: boolean; // pull into the station and stop
+  danger: 0 | 1 | 2; // close to losing: 1 flickers the windows, 2 also shakes the train
 }
 
-const PARKED = { energy: 0.5, heat: 1, lit: 16, level: 1, hops: 0, arrived: false };
+const PARKED = { energy: 0.5, heat: 1, lit: 16, level: 1, hops: 0, arrived: false, danger: 0 as const };
 
 export const useSceneStore = create<SceneState & { set: (patch: Partial<SceneState>) => void; park: () => void }>((set) => ({
   mode: 'typing',

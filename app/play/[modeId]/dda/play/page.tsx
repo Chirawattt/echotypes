@@ -20,6 +20,7 @@ import LevelChangeNotification from '@/components/game/LevelChangeNotification';
 import C2MasteryNotification from '@/components/game/C2MasteryNotification';
 import Segments from '@/components/game/Segments';
 import ScoreCounter from '@/components/game/ScoreCounter';
+import PixelIcon from '@/components/ui/PixelIcon';
 import { shouldOfferC2Completion } from '@/lib/ddaWords';
 import { useGameStore } from '@/lib/stores/gameStore';
 import { useSceneStore } from '@/lib/stores/sceneStore';
@@ -72,6 +73,16 @@ function DDAGamePlayPageContent() {
         }
     }, [status, modeId, gameStyle, currentDifficultyLevel, authStatus]);
 
+    // How close the run is to ending: the fire in typing, the answer clock and last heart elsewhere
+    const answerLeft = gameStyle !== 'challenge' || gameLogic.isTransitioning ? 0
+        : modeId === 'echo' && gameLogic.isEchoCountingDown ? gameLogic.echoTimeLeft
+        : modeId === 'memory' && !gameLogic.isWordVisible ? gameLogic.memoryTimeLeft
+        : 0;
+    const danger: 0 | 1 | 2 = status !== 'playing' ? 0
+        : modeId === 'typing' ? (!hasFire ? 0 : energy < 3 ? 2 : energy < 5 ? 1 : 0)
+        : answerLeft > 0 && answerLeft <= 2 ? 2
+        : gameLogic.lives === 1 ? 1 : 0;
+
     // The scene mirrors the run
     useEffect(() => {
         useSceneStore.getState().set({
@@ -81,8 +92,9 @@ function DDAGamePlayPageContent() {
             level: currentDifficultyLevel,
             hops: score,
             arrived: status === 'gameOver' || status === 'levelUp',
+            danger,
         });
-    }, [hasFire, energy, maxEnergy, heatLevel, score, currentDifficultyLevel, status]);
+    }, [hasFire, energy, maxEnergy, heatLevel, score, currentDifficultyLevel, status, danger]);
     useEffect(() => () => useSceneStore.getState().park(), []);
 
     // Virtual Keyboard Handler for Mobile Devices
@@ -191,7 +203,9 @@ function DDAGamePlayPageContent() {
             className="flex min-h-dvh flex-col overflow-x-clip bg-[linear-gradient(black,transparent_10rem)] pt-14 sm:pt-16"
             style={{ '--ink': findMode(modeId)?.ink } as React.CSSProperties}
         >
+            {danger === 2 && <div aria-hidden="true" data-testid="danger-edge" className="danger-edge pointer-events-none fixed inset-0 z-50" />}
             <GameHeader
+                danger={danger > 0}
                 modeId={modeId}
                 lives={gameLogic.lives}
                 score={score}
@@ -257,7 +271,7 @@ function DDAGamePlayPageContent() {
                 {modeId !== 'typing' && <div ref={setControls} className="flex min-w-0 flex-1 items-center gap-3 sm:gap-4" />}
                 {hasFire && (
                     <>
-                        <span className="hidden sm:inline">ไฟในเตา</span>
+                        <PixelIcon name="stove" className={`size-6 lg:size-8 ${gameLogic.isLowEnergy ? 'text-brick' : 'text-ember'} ${danger ? 'shake' : ''}`} />
                         <Segments value={energy} max={maxEnergy} count={maxEnergy} low={gameLogic.isLowEnergy} label="ไฟในเตา" className="max-w-md flex-1" />
                         {heatLevel.level > 1 && <span className="hidden font-pixel text-2xl leading-none text-ember sm:inline">{heatLevel.name}</span>}
                     </>

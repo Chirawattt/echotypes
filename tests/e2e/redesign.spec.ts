@@ -371,6 +371,13 @@ test.describe('Night train redesign', () => {
     await expect(page.locator('.score-pop')).toHaveText('+1');
   });
 
+  test('a dying fire warns with a red edge', async ({ page }) => {
+    await serveWord(page, 'kitchen');
+    await startRun(page, '/play/typing/dda/play?style=challenge');
+    await expect(page.getByTestId('danger-edge')).toHaveCount(0);
+    await expect(page.getByTestId('danger-edge')).toBeVisible({ timeout: 30000 });
+  });
+
   test('a run has an end button instead of back, and ending it shows the results', async ({ page }) => {
     await serveWord(page, 'kitchen');
     await startRun(page, '/play/echo/dda/play?style=practice');

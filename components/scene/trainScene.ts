@@ -298,7 +298,8 @@ export function createTrainScene(host: HTMLElement): TrainScene {
   addEventListener('resize', resize);
   resize();
 
-  let speed = 6, last = performance.now(), travelled = 0, untilPuff = 0, burst = 0, jolt = 0;
+  let speed = 6, last = performance.now(), travelled = 0, untilPuff = 0, burst = 0, jolt = 0, dimmed = false;
+  const lightWindows = () => windows.forEach((m, i) => m.color.set(!dimmed && i < (state?.lit ?? 16) ? WINDOW_ON : WINDOW_OFF));
 
   // requestAnimationFrame stops by itself while the tab is hidden.
   renderer.setAnimationLoop((now: number) => {
@@ -327,8 +328,16 @@ export function createTrainScene(host: HTMLElement): TrainScene {
     for (const w of wheels) w.rotation.z -= dx / 0.6;
 
     jolt *= Math.exp(-dt * 7);
+    const danger = still ? 0 : (state?.danger ?? 0);
+    // Under two flashes a second, so the flicker stays comfortable to look at
+    const dim = danger > 0 && now % 600 < 200;
+    if (dim !== dimmed) {
+      dimmed = dim;
+      lightWindows();
+    }
+    const shudder = danger === 2 ? Math.sin(now * 0.07) * 0.12 : 0;
     cars.forEach((c, i) => {
-      c.position.y = still ? 0 : Math.sin(travelled * 0.9 - i * 1.1) * 0.05 + jolt * 0.35 * Math.max(0, Math.sin(jolt * 6 - i * 0.7));
+      c.position.y = still ? 0 : Math.sin(travelled * 0.9 - i * 1.1) * 0.05 + jolt * 0.35 * Math.max(0, Math.sin(jolt * 6 - i * 0.7)) + (i % 2 ? -shudder : shudder);
     });
 
     untilPuff -= dt * (0.6 + speed * 0.12);
@@ -368,7 +377,7 @@ export function createTrainScene(host: HTMLElement): TrainScene {
       state = { ...next };
       livery.color.set(MODES.find((m) => m.id === next.mode)!.livery);
       firebox.color.set(FIRE[Math.max(0, Math.min(3, next.heat - 1))]);
-      windows.forEach((m, i) => m.color.set(i < next.lit ? WINDOW_ON : WINDOW_OFF));
+      lightWindows();
       if (prev && next.hops > prev.hops && !reduceMotion.matches) {
         burst = 4;
         jolt = 1;

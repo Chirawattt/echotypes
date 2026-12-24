@@ -181,6 +181,26 @@
   50% { transform: scale(1.35); }
 }
 
+/* Close to losing: a heartbeat around the edges; with reduced motion it holds still */
+.danger-edge {
+  box-shadow: inset 0 0 5rem 1.25rem #e5262f;
+  animation: heartbeat 1.2s infinite;
+}
+
+.shake {
+  animation: shake 0.3s steps(2) infinite;
+}
+
+@keyframes heartbeat {
+  0%, 30%, 100% { opacity: 0.35; }
+  10%, 45% { opacity: 1; }
+}
+
+@keyframes shake {
+  25% { transform: translateX(-2px); }
+  75% { transform: translateX(2px); }
+}
+
 @keyframes blink {
   50% {
     opacity: 0.25;
