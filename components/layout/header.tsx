@@ -16,7 +16,9 @@ export default function Header() {
     const { session, status, signIn, signOut } = useAuth();
     const [showUserMenu, setShowUserMenu] = useState(false);
     const userMenuRef = useRef<HTMLDivElement>(null);
-    const { globalCleanup } = useGameStore();
+    const { globalCleanup, status: runStatus, startTime, setStatus } = useGameStore();
+    // From the first word until the results: leaving now ends the run instead of dropping it
+    const midRun = !!pathname?.endsWith('/dda/play') && !!startTime && runStatus !== 'loading' && runStatus !== 'gameOver';
 
     // Close user menu when clicking outside
     useEffect(() => {
@@ -95,6 +97,11 @@ export default function Header() {
         router.push('/');
     };
 
+    const handleEndRun = () => {
+        stopWord();
+        setStatus('gameOver');
+    };
+
     const menuItem = 'flex min-h-11 w-full items-center gap-3 px-4 text-left hover:bg-dusk focus-visible:-outline-offset-4';
 
     return (
@@ -102,10 +109,17 @@ export default function Header() {
             className="absolute inset-x-0 top-0 z-40 flex h-14 items-center justify-between px-2 sm:h-16 sm:px-6"
             data-testid="site-header"
         >
-            <button onClick={handleBackClick} aria-label="Back" className="flex min-h-11 min-w-11 items-center justify-center gap-2 px-2 font-medium hover:text-lamp">
-                <PixelIcon name="back" />
-                <span className="hidden sm:inline">กลับ</span>
-            </button>
+            {midRun ? (
+                // Off during a level-up rest, so the rest is never counted as play time
+                <button onClick={handleEndRun} disabled={runStatus !== 'playing'} className="flex min-h-11 items-center px-2 font-semibold hover:text-lamp disabled:opacity-40">
+                    จบเกม
+                </button>
+            ) : (
+                <button onClick={handleBackClick} aria-label="Back" className="flex min-h-11 min-w-11 items-center justify-center gap-2 px-2 font-medium hover:text-lamp">
+                    <PixelIcon name="back" />
+                    <span className="hidden sm:inline">กลับ</span>
+                </button>
+            )}
 
             <button
                 onClick={handleHomeClick}

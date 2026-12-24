@@ -363,10 +363,14 @@ test.describe('Night train redesign', () => {
     });
   }
 
-  test('the back button leaves a run, and pressing it again reaches home', async ({ page }) => {
+  test('a run has an end button instead of back, and ending it shows the results', async ({ page }) => {
     await serveWord(page, 'kitchen');
-    await startRun(page, '/play/typing/dda/play?style=challenge');
+    await startRun(page, '/play/echo/dda/play?style=practice');
     const back = page.getByRole('button', { name: 'Back', exact: true });
+    await expect(back).toHaveCount(0);
+    await page.getByRole('button', { name: 'จบเกม' }).click();
+    await expect(page.getByRole('heading', { name: 'Game Complete!' })).toBeVisible();
+    await expect(page.getByTestId('restart-game')).toBeVisible({ timeout: 10000 });
     await back.click();
     await expect(page).toHaveURL(/\/play$/, { timeout: 15000 });
     await back.click();

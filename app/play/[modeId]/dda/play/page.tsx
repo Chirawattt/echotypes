@@ -261,9 +261,6 @@ function DDAGamePlayPageContent() {
                         {heatLevel.level > 1 && <span className="hidden font-pixel text-2xl leading-none text-ember sm:inline">{heatLevel.name}</span>}
                     </>
                 )}
-                {selectedTime === null && (
-                    <button type="button" onClick={gameLogic.handleFinishGame} className="btn">จบรอบนี้</button>
-                )}
                 <p className="ml-auto whitespace-nowrap">
                     <span className="mr-2 font-pixel text-4xl leading-none tabular-nums">
                         {gameStyle === 'challenge' ? gameLogic.totalChallengeScore : score}

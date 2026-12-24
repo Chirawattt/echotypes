@@ -239,18 +239,6 @@ describe("useGameLogic", () => {
       expect(mockSpeechHooks.cancelSpeech).toHaveBeenCalled();
       expect(mockLocalStorage.removeItem).toHaveBeenCalled();
     });
-
-    it("should handle finish game", () => {
-      const { result } = renderHook(() =>
-        useGameLogic({ modeId: "typing", gameStyle: "practice" })
-      );
-
-      act(() => {
-        result.current.handleFinishGame();
-      });
-
-      expect(result.current.status).toBe("gameOver");
-    });
   });
 
   describe("Form Submission", () => {

@@ -299,11 +299,6 @@ export function useGameLogic({ modeId, gameStyle, selectedTime, startLevel = dda
         scoreSubmittedRef.current = false;
     }, [globalCleanup, speech]);
 
-    // Handle finish game for unlimited time mode
-    const handleFinishGame = useCallback(() => {
-        setStatus('gameOver');
-    }, [setStatus]);
-
     // Initialize game
     useEffect(() => {
         // Always allow re-initialization when mode or style changes
@@ -808,7 +803,6 @@ export function useGameLogic({ modeId, gameStyle, selectedTime, startLevel = dda
         handleFormSubmit,
         handleRestartGame,
         handleHomeNavigation,
-        handleFinishGame,
         
         // Timer functions
         setIsEchoCountingDown: timers.setIsEchoCountingDown,
