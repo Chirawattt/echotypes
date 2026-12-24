@@ -4,8 +4,9 @@ import { useGameStore } from "@/lib/stores/gameStore";
 import PixelIcon from "@/components/ui/PixelIcon";
 import { findMode } from "@/lib/modes";
 import { playWord } from "@/lib/wordAudio";
+import Loading from "@/components/ui/Loading";
 
-export default function GameOver({ modeId, handleRestartGame, handleHomeNavigation, gameStyle, totalChallengeScore, sessionBestStreak, bestWpmAllStyles, bestStreakAllStyles, timeSpent }: {
+export default function GameOver({ modeId, handleRestartGame, handleHomeNavigation, gameStyle, totalChallengeScore, sessionBestStreak, bestWpmAllStyles, bestStreakAllStyles, timeSpent, scoreSave }: {
     modeId: string;
     handleRestartGame: () => void;
     handleHomeNavigation?: () => void;
@@ -16,6 +17,7 @@ export default function GameOver({ modeId, handleRestartGame, handleHomeNavigati
     bestWpmAllStyles?: number;
     bestStreakAllStyles?: number;
     timeSpent?: { minutes: number; seconds: number };
+    scoreSave?: 'saving' | 'saved' | 'failed' | null;
 }) {
 
     const router = useRouter();
@@ -89,6 +91,14 @@ export default function GameOver({ modeId, handleRestartGame, handleHomeNavigati
                     ))}
                 </dl>
             </section>
+
+            {scoreSave === 'saving' ? (
+                <Loading label="กำลังบันทึกคะแนน" className="halo mt-4" />
+            ) : scoreSave && (
+                <p role="status" className="halo mt-4 text-center">
+                    {scoreSave === 'saved' ? 'บันทึกคะแนนแล้ว' : 'บันทึกคะแนนไม่สำเร็จ เช็กอินเทอร์เน็ตแล้วลองเล่นรอบใหม่'}
+                </p>
+            )}
 
             <div className="mt-5 flex flex-wrap gap-3">
                 <button onClick={handleRestartGame} data-testid="restart-game" className="btn btn-go min-h-14 px-8 text-lg">เริ่มใหม่</button>

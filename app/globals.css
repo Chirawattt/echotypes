@@ -144,6 +144,15 @@
   }
 }
 
+.loading-train {
+  animation: ride 1.2s steps(6) infinite alternate;
+}
+
+@keyframes ride {
+  from { transform: translateX(-16px); }
+  to { transform: translateX(16px); }
+}
+
 @keyframes blink {
   50% {
     opacity: 0.25;

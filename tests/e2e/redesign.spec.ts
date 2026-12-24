@@ -99,9 +99,18 @@ test.describe('Night train redesign', () => {
 
   test('a signed-in player gets stations from the account, not from this browser', async ({ page }) => {
     await page.route('**/api/auth/session', (route) => route.fulfill({ json: { user: { id: 'u1', name: 'Tester', email: 't@example.com' }, expires: '2999-01-01' } }));
-    await page.route('**/api/progress?*', (route) => route.fulfill({ json: { level: route.request().url().includes('style=challenge') ? 4 : 1 } }));
+    let answer = () => {};
+    const held = new Promise<void>((resolve) => { answer = resolve; });
+    await page.route('**/api/progress?*', async (route) => {
+      await held;
+      await route.fulfill({ json: { level: route.request().url().includes('style=challenge') ? 4 : 1 } });
+    });
     await page.addInitScript(() => localStorage.setItem('echotypes-reached-echo-practice', '6'));
     await page.goto('/play/echo/dda');
+    // Nothing can be picked or started until the account answers
+    await expect(page.getByText('กำลังโหลดสถานีของคุณ')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'เริ่มเล่น' })).toBeDisabled();
+    answer();
     await expect(page.getByRole('radio', { name: 'B2' })).toBeChecked();
     await page.getByText('โหมดฝึกฝน').click();
     await expect(page.getByRole('radio', { name: 'A2' })).toBeDisabled();

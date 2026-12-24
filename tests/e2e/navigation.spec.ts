@@ -323,7 +323,7 @@ test.describe("Navigation and UI Flow", () => {
     await page.goto("/profile");
 
     // Should show loading state
-    await expect(page.getByText("Loading profile...")).toBeVisible();
+    await expect(page.getByText("กำลังโหลดโปรไฟล์")).toBeVisible();
 
     // Should eventually load content
     await expect(page.locator("h1")).toContainText("Profile");

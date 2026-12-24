@@ -174,6 +174,7 @@ function DDAGamePlayPageContent() {
                 bestWpmAllStyles={gameLogic.bestWpmAllStyles}
                 bestStreakAllStyles={gameLogic.bestStreakAllStyles}
                 timeSpent={gameLogic.timeSpent}
+                scoreSave={gameLogic.scoreSave}
             />
         );
     }

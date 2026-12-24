@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingScreen } from '@/components/ui/Loading';
 import { useEffect, useState, useCallback } from 'react';
 import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
@@ -43,9 +44,7 @@ export default function CheckRegistration() {
 
   if (checking) {
     return (
-      <main id="page-main" className="min-h-dvh px-4 pt-[30vh] text-center">
-        <p className="text-xl">กำลังตรวจบัญชีของคุณ</p>
-      </main>
+      <LoadingScreen label="กำลังตรวจบัญชีของคุณ" />
     );
   }
 

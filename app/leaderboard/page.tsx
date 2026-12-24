@@ -1,5 +1,6 @@
 "use client";
 
+import Loading from '@/components/ui/Loading';
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { MODES } from "@/lib/modes";
@@ -122,7 +123,7 @@ export default function LeaderboardPage() {
 
         <div className="min-h-64 border-t-4 border-dusk" aria-busy={loading}>
           {loading ? (
-            <p className="p-6">กำลังโหลดอันดับ</p>
+            <Loading label="กำลังโหลดอันดับ" className="p-6" />
           ) : failed ? (
             <p role="alert" className="p-6">โหลดอันดับไม่สำเร็จ ลองเลือกโหมดอีกครั้ง หรือกลับมาใหม่ภายหลัง</p>
           ) : leaderboard.length === 0 ? (

@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingScreen } from '@/components/ui/Loading';
 import { signIn } from 'next-auth/react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
@@ -39,7 +40,7 @@ function SignInContent() {
 
 export default function SignIn() {
   return (
-    <Suspense fallback={<main id="page-main" className="min-h-dvh px-4 pt-[30vh] text-center"><p className="text-xl">Loading...</p></main>}>
+    <Suspense fallback={<LoadingScreen />}>
       <SignInContent />
     </Suspense>
   );

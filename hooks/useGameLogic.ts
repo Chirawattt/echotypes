@@ -64,6 +64,8 @@ export function useGameLogic({ modeId, gameStyle, selectedTime, startLevel = dda
     
     // เพิ่ม state สำหรับติดตาม speak again
     const [usedSpeakAgain, setUsedSpeakAgain] = useState(false);
+    // What became of this run's score; null when there is no account to save it to
+    const [scoreSave, setScoreSave] = useState<'saving' | 'saved' | 'failed' | null>(null);
     
     // เพิ่ม state สำหรับติดตาม total words played
     const [totalWordsPlayed, setTotalWordsPlayed] = useState(0);
@@ -653,6 +655,7 @@ export function useGameLogic({ modeId, gameStyle, selectedTime, startLevel = dda
             }
 
             // Submit score to database if user is authenticated
+            setScoreSave(session?.user ? 'saving' : null);
             if (session?.user) {
                 const scoreData: GameScoreData = {
                     gameMode: modeId as 'echo' | 'memory' | 'typing',
@@ -669,6 +672,7 @@ export function useGameLogic({ modeId, gameStyle, selectedTime, startLevel = dda
 
                 // Submit score asynchronously
                 submitGameScore(scoreData).then(async (result) => {
+                    setScoreSave(result.success ? 'saved' : 'failed');
                     if (result.success) {
                         
                         // Refresh personal best from database if new high score
@@ -769,6 +773,7 @@ export function useGameLogic({ modeId, gameStyle, selectedTime, startLevel = dda
         currentTime, highScore, isWordVisible, promptText, streakCount, bestStreak,
         totalChallengeScore, lastScoreCalculation, usedSpeakAgain, totalWordsPlayed,
         timeSpent, // Add timeSpent to return object
+        scoreSave,
         databaseBestStreak, // Mode+style specific best streak from database
         bestWpmAllStyles, // Best WPM across all styles for typing mode
         bestStreakAllStyles, // Best streak across all styles for current mode

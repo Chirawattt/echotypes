@@ -21,7 +21,7 @@ const guestLevel = (modeId: string, style: Style) => {
 export const getReachedLevel = async (modeId: string, style: Style, signedIn: boolean) => {
     if (!signedIn) return guestLevel(modeId, style);
     try {
-        const response = await fetch(`/api/progress?mode=${modeId}&style=${style}`, { cache: 'no-store' });
+        const response = await fetch(`/api/progress?mode=${modeId}&style=${style}`, { cache: 'no-store', signal: AbortSignal.timeout(5000) });
         return response.ok ? toLevel((await response.json()).level) : 1;
     } catch {
         return 1; // offline: the run can still start from the first station
