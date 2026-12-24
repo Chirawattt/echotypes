@@ -363,6 +363,14 @@ test.describe('Night train redesign', () => {
     });
   }
 
+  test('a right answer floats its points up from the score', async ({ page }) => {
+    await serveWord(page, 'kitchen');
+    const input = await startRun(page, '/play/typing/dda/play?style=practice');
+    await input.fill('kitchen');
+    await input.press('Enter');
+    await expect(page.locator('.score-pop')).toHaveText('+1');
+  });
+
   test('a run has an end button instead of back, and ending it shows the results', async ({ page }) => {
     await serveWord(page, 'kitchen');
     await startRun(page, '/play/echo/dda/play?style=practice');

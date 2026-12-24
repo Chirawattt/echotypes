@@ -19,6 +19,7 @@ import VirtualKeyboard from '@/components/game/VirtualKeyboard';
 import LevelChangeNotification from '@/components/game/LevelChangeNotification';
 import C2MasteryNotification from '@/components/game/C2MasteryNotification';
 import Segments from '@/components/game/Segments';
+import ScoreCounter from '@/components/game/ScoreCounter';
 import { shouldOfferC2Completion } from '@/lib/ddaWords';
 import { useGameStore } from '@/lib/stores/gameStore';
 import { useSceneStore } from '@/lib/stores/sceneStore';
@@ -187,7 +188,7 @@ function DDAGamePlayPageContent() {
     return (
         <main
             id="page-main"
-            className="flex min-h-dvh flex-col overflow-x-clip pt-14 sm:pt-16"
+            className="flex min-h-dvh flex-col overflow-x-clip bg-[linear-gradient(black,transparent_10rem)] pt-14 sm:pt-16"
             style={{ '--ink': findMode(modeId)?.ink } as React.CSSProperties}
         >
             <GameHeader
@@ -251,8 +252,8 @@ function DDAGamePlayPageContent() {
                 />
             </section>
 
-            {/* Solid strip: the scene behind it is too busy to read on */}
-            <footer className="flex min-h-14 items-center gap-3 bg-night px-4 py-2 short:min-h-11 short:py-0 font-medium sm:gap-4 sm:px-8">
+            {/* Darkest at the bottom, so the readouts stay legible over the scene */}
+            <footer className="flex min-h-14 items-center gap-3 bg-linear-to-t from-black to-transparent px-4 py-2 short:min-h-11 short:py-0 font-medium sm:gap-4 sm:px-8">
                 {modeId !== 'typing' && <div ref={setControls} className="flex min-w-0 flex-1 items-center gap-3 sm:gap-4" />}
                 {hasFire && (
                     <>
@@ -261,10 +262,8 @@ function DDAGamePlayPageContent() {
                         {heatLevel.level > 1 && <span className="hidden font-pixel text-2xl leading-none text-ember sm:inline">{heatLevel.name}</span>}
                     </>
                 )}
-                <p className="ml-auto whitespace-nowrap">
-                    <span className="mr-2 font-pixel text-4xl leading-none tabular-nums">
-                        {gameStyle === 'challenge' ? gameLogic.totalChallengeScore : score}
-                    </span>
+                <p className="ml-auto whitespace-nowrap lg:text-2xl">
+                    <ScoreCounter value={gameStyle === 'challenge' ? gameLogic.totalChallengeScore : score} />
                     <span className={gameStyle === 'challenge' ? 'sr-only min-[360px]:not-sr-only' : ''}>
                         {gameStyle === 'challenge' ? 'คะแนน' : modeId === 'typing' ? 'คำ หลังหักคำที่ผิด' : 'คำที่ถูก'}
                     </span>

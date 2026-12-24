@@ -162,6 +162,25 @@
   from { opacity: 0; }
 }
 
+/* Hidden unless it is animating, so reduced motion shows only the new total */
+.score-pop {
+  opacity: 0;
+  animation: score-pop 0.7s steps(7);
+}
+
+.score-bump {
+  animation: score-bump 0.3s steps(3);
+}
+
+@keyframes score-pop {
+  0%, 70% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-2.5rem); }
+}
+
+@keyframes score-bump {
+  50% { transform: scale(1.35); }
+}
+
 @keyframes blink {
   50% {
     opacity: 0.25;
