@@ -101,6 +101,32 @@ test.describe('Night train redesign', () => {
     await expect(card).toContainText('นำอยู่!');
   });
 
+  test('passing and taking first place make their own sounds', async ({ page }) => {
+    await serveWord(page, 'kitchen');
+    await page.route('**/api/rivals**', (route) =>
+      route.fulfill({ json: { rivals: [{ name: 'ต้นกล้า', score: 1, image: null }, { name: 'มะลิ', score: 0.5, image: null }] } })
+    );
+    // Count the synthesised notes: 3 for a pass, 10 for first place
+    await page.addInitScript(() => {
+      const counted = window as unknown as { notes: number };
+      counted.notes = 0;
+      const start = OscillatorNode.prototype.start;
+      OscillatorNode.prototype.start = function (when?: number) {
+        counted.notes++;
+        start.call(this, when);
+      };
+    });
+    const notes = () => page.evaluate(() => (window as unknown as { notes: number }).notes);
+    const input = await startRun(page, '/play/typing/dda/play?style=practice&time=60');
+    await expect(page.locator('[data-rival-card]')).toBeVisible();
+    await input.fill('kitchen');
+    await input.press('Enter');
+    await expect.poll(notes).toBe(3);
+    await input.fill('kitchen');
+    await input.press('Enter');
+    await expect.poll(notes).toBe(13);
+  });
+
   test('Echo plays the recording and only then starts the clock', async ({ page }) => {
     await serveWord(page, 'kitchen');
     const recording = page.waitForResponse('**/words/kitchen.mp3');
@@ -286,6 +312,7 @@ test.describe('Night train redesign', () => {
       await input.fill('kitchen');
       await input.press('Enter');
       await expect(input).toHaveValue('');
+      await page.waitForTimeout(80); // nobody answers twice within one sound
     }
     expect(await plays('/level-up')).toBe(0);
     const before = await secondsLeft();
@@ -296,7 +323,7 @@ test.describe('Night train redesign', () => {
     await expect(page.getByText('พักหายใจสักครู่')).toBeVisible();
     await expect(input).toHaveCount(0);
     expect(await plays('/level-up')).toBe(1);
-    expect(await plays('/correct')).toBe(9);
+    expect(await plays('/correct')).toBe(8); // nine answers, and the fifth in a row plays its streak sound instead
     await expect(page.getByText('เตรียมเล่นต่อใน')).toBeVisible();
     await expect(input).toBeFocused({ timeout: 8000 });
     expect(before - (await secondsLeft())).toBeLessThanOrEqual(2); // the rest itself takes over 6 seconds

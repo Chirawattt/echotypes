@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { chase, type Rival } from '@/lib/rivals';
+import { cue, playSfx, RANK } from '@/lib/sfx';
 
 interface Options {
   mode: string;
@@ -44,8 +45,13 @@ export function useRivals({ mode, style, status, score, personalBest }: Options)
     } else if (status === 'playing' && standing.ahead < before.ahead) {
       seen.current = { rivals, ahead: standing.ahead };
       // Someone whose own best already tops the board is not newly first
-      if (standing.ahead === 0 && personalBest <= rivals[0].score) setCrowning(true);
-      else setPassed(rivals[standing.ahead]);
+      if (standing.ahead === 0 && personalBest <= rivals[0].score) {
+        setCrowning(true);
+        cue(RANK.first, () => playSfx('first'));
+      } else {
+        setPassed(rivals[standing.ahead]);
+        cue(RANK.pass, () => playSfx('pass'));
+      }
     }
   }, [rivals, standing.ahead, status, personalBest]);
 

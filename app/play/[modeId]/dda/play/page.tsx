@@ -24,6 +24,7 @@ import RecordCelebration from '@/components/game/RecordCelebration';
 import RivalCard from '@/components/game/RivalCard';
 import LeaderCelebration from '@/components/game/LeaderCelebration';
 import { useRivals } from '@/hooks/useRivals';
+import { cue, playSfx, RANK, stopSfx } from '@/lib/sfx';
 import PixelIcon from '@/components/ui/PixelIcon';
 import { shouldOfferC2Completion } from '@/lib/ddaWords';
 import { useGameStore } from '@/lib/stores/gameStore';
@@ -116,6 +117,23 @@ function DDAGamePlayPageContent() {
         : modeId === 'typing' ? (!hasFire ? 0 : energy < 3 ? 2 : energy < 5 ? 1 : 0)
         : answerLeft > 0 && answerLeft <= 2 ? 2
         : gameLogic.lives === 1 ? 1 : 0;
+
+    // Every fifth answer in a row, a new best, and a heartbeat while the run is close to ending
+    const streak = gameLogic.streakCount;
+    useEffect(() => {
+        if (streak > 0 && streak % 5 === 0) cue(RANK.streak, () => playSfx('streak'));
+    }, [streak]);
+    useEffect(() => {
+        if (recordNotice === 'flying') cue(RANK.record, () => playSfx('record'));
+    }, [recordNotice]);
+    useEffect(() => {
+        if (danger !== 2) return;
+        playSfx('heartbeat');
+        const beat = setInterval(() => playSfx('heartbeat'), 1000);
+        return () => clearInterval(beat);
+    }, [danger]);
+    // Leaving the page silences them
+    useEffect(() => stopSfx, []);
 
     // The scene mirrors the run
     useEffect(() => {
