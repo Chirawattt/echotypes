@@ -206,7 +206,7 @@ test.describe("Navigation and UI Flow", () => {
     await page.goto("/play");
     // Echo Mode via Start button (carousel default)
     // Ensure the start button is visible and click it; wait for SPA URL change
-    const startEcho = page.getByText("เริ่มเล่น Echo Mode");
+    const startEcho = page.getByRole("link", { name: /Echo Mode/ });
     await expect(startEcho).toBeVisible({ timeout: 15000 });
     await Promise.all([
       page.waitForURL(/\/play\/echo\/dda/, { timeout: 15000 }).catch(() => {}),
@@ -284,10 +284,10 @@ test.describe("Navigation and UI Flow", () => {
     await expect(
       page.getByRole("heading", { name: "Echo Mode" })
     ).toBeVisible();
-    await expect(page.getByText("เริ่มเล่น Echo Mode")).toBeVisible();
+    await expect(page.getByRole("link", { name: /Echo Mode/ })).toBeVisible();
 
     // The whole row is the link, so one click starts the mode
-    await page.click("text=เริ่มเล่น Echo Mode");
+    await page.getByRole("link", { name: /Echo Mode/ }).click();
     await expect(page).toHaveURL(/\/play\/echo\/dda/);
   });
 
@@ -373,7 +373,7 @@ test.describe("Navigation and UI Flow", () => {
     await page.goto("/");
     await page.getByTestId("start-play").click();
     await expect(page).toHaveURL("/play");
-    await page.getByText("เริ่มเล่น Echo Mode").click();
+    await page.getByRole("link", { name: /Echo Mode/ }).click();
     await expect(page).toHaveURL("/play/echo/dda");
 
     await page.goBack();

@@ -3,7 +3,7 @@ import PixelIcon from '@/components/ui/PixelIcon';
 import { MODES } from '@/lib/modes';
 
 /** Departure board: one row per mode, the whole row is the link. */
-export default function ModeBoard({ action }: { action: (name: string) => string }) {
+export default function ModeBoard() {
   return (
     <ul className="panel w-full self-start divide-y-4 divide-dusk">
       {MODES.map((mode) => (
@@ -18,7 +18,10 @@ export default function ModeBoard({ action }: { action: (name: string) => string
               <h2 className="font-pixel text-3xl leading-none">{mode.name}</h2>
               <span className="text-mist group-hover:text-night group-focus-visible:text-night">{mode.line}</span>
             </span>
-            <span className="col-start-2 font-semibold text-(--ink) group-hover:text-night group-focus-visible:text-night sm:col-start-3">{action(mode.name)}</span>
+            <span className="btn btn-go size-12 p-0">
+              <PixelIcon name="play" className="size-6" />
+              <span className="sr-only">เริ่มเล่น</span>
+            </span>
           </Link>
         </li>
       ))}
