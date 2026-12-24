@@ -153,6 +153,15 @@
   to { transform: translateX(16px); }
 }
 
+/* Every page has its own main, so this plays each time a new one arrives */
+#page-main {
+  animation: page-in 0.25s steps(4);
+}
+
+@keyframes page-in {
+  from { opacity: 0; }
+}
+
 @keyframes blink {
   50% {
     opacity: 0.25;
