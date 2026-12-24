@@ -8,6 +8,7 @@ import PixelIcon from "@/components/ui/PixelIcon";
 import AnswerTimer from "../AnswerTimer";
 import Clue, { Answer } from "../Clue";
 import { Word } from "@/lib/types";
+import { answerSeconds } from "@/lib/scoring";
 
 interface EchoModeProps {
   currentWordObject: Word;
@@ -39,7 +40,8 @@ export default function EchoMode({
   controls,
 }: EchoModeProps) {
   const [listenCount, setListenCount] = useState(0); // เพิ่ม listenCount state ที่หายไป
-  const [timeLeft, setTimeLeft] = useState(5.0);
+  const limit = answerSeconds(currentWordObject.word);
+  const [timeLeft, setTimeLeft] = useState(limit);
   const [isCountingDown, setIsCountingDown] = useState(false);
   const { isCorrect, isWrong } = useGameStore();
 
@@ -95,10 +97,10 @@ export default function EchoMode({
       clearTimeout(timerRef.current);
     }
 
-    setTimeLeft(5.0);
+    setTimeLeft(limit);
 
     const startTime = Date.now();
-    const duration = 5000; // 5 seconds in milliseconds
+    const duration = limit * 1000;
 
     const tick = () => {
       const elapsed = Date.now() - startTime;
@@ -128,7 +130,7 @@ export default function EchoMode({
     };
 
     timerRef.current = setTimeout(tick, 100); // Start first tick after 100ms
-  }, [isTransitioning, onTimeLeftChange]);
+  }, [isTransitioning, onTimeLeftChange, limit]);
 
   // Reset when word changes
   useEffect(() => {
@@ -136,10 +138,10 @@ export default function EchoMode({
       clearTimeout(timerRef.current);
     }
     setListenCount(0);
-    setTimeLeft(5.0);
+    setTimeLeft(limit);
     setIsCountingDown(false);
     setSpeakAgainUsed(false); // รีเซ็ต speak again status
-  }, [currentWordIndex, setSpeakAgainUsed]);
+  }, [currentWordIndex, setSpeakAgainUsed, limit]);
 
   // In the challenge the clock starts once the word has been heard
   useEffect(() => {
@@ -241,7 +243,7 @@ export default function EchoMode({
             <span className={challenge ? "sr-only sm:not-sr-only" : ""}>{replay}</span>
             {!isDisabled && <kbd className="hidden font-sans text-sm font-normal text-mist sm:inline">Shift</kbd>}
           </button>
-          {challenge && <AnswerTimer timeLeft={timeLeft} />}
+          {challenge && <AnswerTimer timeLeft={timeLeft} max={limit} />}
         </>,
         controls,
       )}

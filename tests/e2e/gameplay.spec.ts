@@ -74,6 +74,7 @@ test.describe('Gameplay Flow', () => {
   test('should complete Echo Mode practice game flow', async ({ page }) => {
     const input = await startRun(page, '/play/echo/dda/play?style=practice');
     await loseAllLives(page, input);
+    await expect(page.getByText('บันทึกคะแนนแล้ว')).toBeVisible();
   });
 
   test('should complete Typing Mode challenge game flow', async ({ page }) => {

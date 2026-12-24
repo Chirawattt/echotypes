@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingScreen } from '@/components/ui/Loading';
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
@@ -78,7 +79,7 @@ function HomeContent() {
   const handleCloseWelcomeToast = useCallback(() => setShowWelcomeToast(false), []);
 
   // Show loading only while checking registration for authenticated users or redirecting
-  if ((status === "authenticated" && userRegistered === null) || isRedirecting) return <Loading />;
+  if ((status === "authenticated" && userRegistered === null) || isRedirecting) return <LoadingScreen />;
 
   const navLink = "flex min-h-11 items-center whitespace-nowrap gap-2 font-medium hover:text-lamp";
 
@@ -109,17 +110,10 @@ function HomeContent() {
   );
 }
 
-function Loading() {
-  return (
-    <main id="page-main" className="flex min-h-dvh items-start justify-center pt-[30vh]">
-      <p className="text-xl">Loading...</p>
-    </main>
-  );
-}
 
 export default function Home() {
   return (
-    <Suspense fallback={<Loading />}>
+    <Suspense fallback={<LoadingScreen />}>
       <HomeContent />
     </Suspense>
   );

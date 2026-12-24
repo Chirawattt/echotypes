@@ -97,12 +97,45 @@ test.describe('Night train redesign', () => {
     throw new Error(`${missed} never came back`);
   });
 
+  test('a signed-in player gets stations from the account, not from this browser', async ({ page }) => {
+    await page.route('**/api/auth/session', (route) => route.fulfill({ json: { user: { id: 'u1', name: 'Tester', email: 't@example.com' }, expires: '2999-01-01' } }));
+    let answer = () => {};
+    const held = new Promise<void>((resolve) => { answer = resolve; });
+    await page.route('**/api/progress?*', async (route) => {
+      await held;
+      await route.fulfill({ json: { level: route.request().url().includes('style=challenge') ? 4 : 1 } });
+    });
+    await page.addInitScript(() => localStorage.setItem('echotypes-reached-echo-practice', '6'));
+    await page.goto('/play/echo/dda');
+    // Nothing can be picked or started until the account answers
+    await expect(page.getByText('กำลังโหลดสถานีของคุณ')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'เริ่มเล่น' })).toBeDisabled();
+    answer();
+    await expect(page.getByRole('radio', { name: 'B2' })).toBeChecked();
+    await page.getByText('โหมดฝึกฝน').click();
+    await expect(page.getByRole('radio', { name: 'A2' })).toBeDisabled();
+  });
+
+  test('a signed-in run saves the station it reaches to the account', async ({ page }) => {
+    await serveWord(page, 'kitchen');
+    await page.route('**/api/auth/session', (route) => route.fulfill({ json: { user: { id: 'u1', name: 'Tester', email: 't@example.com' }, expires: '2999-01-01' } }));
+    await page.route('**/api/progress', (route) => route.fulfill({ json: { success: true } }));
+    const saved = page.waitForRequest((r) => r.url().endsWith('/api/progress') && r.method() === 'POST', { timeout: 25000 });
+    await page.goto('/play/echo/dda/play?style=challenge&level=3');
+    expect((await saved).postDataJSON()).toEqual({ mode: 'echo', style: 'challenge', level: 3 });
+    expect(await page.evaluate(() => localStorage.getItem('echotypes-reached-echo-challenge'))).toBeNull();
+  });
+
   test('a run can start from the furthest station reached in that mode', async ({ page }) => {
     await serveWord(page, 'kitchen');
     await page.goto('/play/echo/dda');
     await expect(page.getByRole('radio', { name: 'A2' })).toBeDisabled();
-    await page.evaluate(() => localStorage.setItem('echotypes-reached-echo', '3'));
+    await page.evaluate(() => localStorage.setItem('echotypes-reached-echo-challenge', '3'));
     await page.reload();
+    // Each style keeps its own progress
+    await page.getByText('โหมดฝึกฝน').click();
+    await expect(page.getByRole('radio', { name: 'A2' })).toBeDisabled();
+    await page.getByText('โหมดท้าทาย').click();
     await expect(page.getByRole('radio', { name: 'B1' })).toBeChecked();
     await expect(page.getByRole('radio', { name: 'B2' })).toBeDisabled();
     const request = page.waitForRequest(/api\/words.*b1/);
@@ -241,7 +274,7 @@ test.describe('Night train redesign', () => {
     const input = await startRun(page, '/play/echo/dda/play?style=challenge&level=1');
     const clock = page.getByText(/^\d\.\d$/);
     for (let i = 0; i < 10; i++) {
-      await expect(clock).not.toHaveText('5.0', { timeout: 10000 });
+      await expect(clock).not.toHaveText('6.8', { timeout: 10000 });
       await input.fill('kitchen');
       await input.press('Enter');
       await expect(page.getByText('ถูกต้อง', { exact: true })).toBeVisible();
@@ -252,8 +285,8 @@ test.describe('Night train redesign', () => {
     await expect(page.getByText('เตรียมเล่นต่อใน')).toBeVisible();
     await expect(input).toBeVisible({ timeout: 8000 });
     await page.waitForTimeout(250);
-    await expect(clock).toHaveText('5.0', { timeout: 1 });
-    await expect(clock).not.toHaveText('5.0', { timeout: 10000 });
+    await expect(clock).toHaveText('6.8', { timeout: 1 });
+    await expect(clock).not.toHaveText('6.8', { timeout: 10000 });
   });
 
   for (const mode of ['echo', 'memory']) {
@@ -330,10 +363,55 @@ test.describe('Night train redesign', () => {
     });
   }
 
-  test('the back button leaves a run, and pressing it again reaches home', async ({ page }) => {
+  test('a right answer floats its points up from the score', async ({ page }) => {
+    await serveWord(page, 'kitchen');
+    const input = await startRun(page, '/play/typing/dda/play?style=practice');
+    await input.fill('kitchen');
+    await input.press('Enter');
+    await expect(page.locator('.score-pop')).toHaveText('+1');
+  });
+
+  test('a dying fire warns with a red edge', async ({ page }) => {
     await serveWord(page, 'kitchen');
     await startRun(page, '/play/typing/dda/play?style=challenge');
+    await expect(page.getByTestId('danger-edge')).toHaveCount(0);
+    await expect(page.getByTestId('danger-edge')).toBeVisible({ timeout: 30000 });
+  });
+
+  test('beating the best score is announced during the run and on the results', async ({ page }) => {
+    await serveWord(page, 'kitchen');
+    const input = await startRun(page, '/play/typing/dda/play?style=practice');
+    const answer = async (score: string) => {
+      await input.fill('kitchen');
+      await input.press('Enter');
+      await expect(page.locator('.score-pop')).toHaveText('+1');
+      await expect(page.getByText(score, { exact: true }).first()).toBeAttached();
+    };
+    const end = () => page.getByRole('button', { name: 'จบเกม' }).click();
+    await answer('1');
+    await end();
+    await expect(page.getByText('สถิติใหม่!')).toHaveCount(0); // nothing to beat yet
+    await page.getByTestId('restart-game').click({ timeout: 10000 });
+    await expect(input).toBeEnabled({ timeout: 15000 });
+    await expect(page.getByText('ดีที่สุด 1', { exact: true })).toBeVisible();
+    await answer('1');
+    await answer('2');
+    await expect(page.getByText('ทำลายสถิติแล้ว!')).toBeAttached();
+    // The ball lands on the score and leaves the tag behind
+    await expect(page.getByTestId('record-tag')).toBeVisible({ timeout: 6000 });
+    await expect(page.getByText('ดีที่สุด 2', { exact: true })).toBeHidden();
+    await end();
+    await expect(page.getByText('สถิติใหม่!')).toBeVisible({ timeout: 10000 });
+  });
+
+  test('a run has an end button instead of back, and ending it shows the results', async ({ page }) => {
+    await serveWord(page, 'kitchen');
+    await startRun(page, '/play/echo/dda/play?style=practice');
     const back = page.getByRole('button', { name: 'Back', exact: true });
+    await expect(back).toHaveCount(0);
+    await page.getByRole('button', { name: 'จบเกม' }).click();
+    await expect(page.getByRole('heading', { name: 'Game Complete!' })).toBeVisible();
+    await expect(page.getByTestId('restart-game')).toBeVisible({ timeout: 10000 });
     await back.click();
     await expect(page).toHaveURL(/\/play$/, { timeout: 15000 });
     await back.click();

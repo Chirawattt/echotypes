@@ -1,6 +1,6 @@
 import { useState, useRef, useCallback } from 'react';
 import { useGameStore } from '@/lib/stores/gameStore';
-import { calculateEchoModeScore, calculateTotalScore, calculateTypingModeScore } from '@/lib/scoring';
+import { calculateEchoModeScore, calculateTotalScore, calculateTypingModeScore, scoredTimeLeft } from '@/lib/scoring';
 
 interface UseGameScoreProps {
     gameStyle: 'practice' | 'challenge';
@@ -48,7 +48,7 @@ export function useGameScore({ gameStyle, modeId, usedSpeakAgain = false }: UseG
         const currentWordLevel = getCurrentWordLevel();
 
         if (modeId === 'echo') {
-            scoreCalculation = calculateEchoModeScore(echoTimeLeft, currentWordLevel, streakCount, true, usedSpeakAgain);
+            scoreCalculation = calculateEchoModeScore(scoredTimeLeft(echoTimeLeft, words[currentWordIndex]?.word ?? ''), currentWordLevel, streakCount, true, usedSpeakAgain);
         } else if (modeId === 'typing' && currentWord) {
             // Use new Typing Challenge scoring system with combo multiplier
             const typingScore = calculateTypingModeScore(currentWord, streakCount, true);
@@ -68,7 +68,7 @@ export function useGameScore({ gameStyle, modeId, usedSpeakAgain = false }: UseG
                 usedSpeakAgain: false
             };
         } else if (modeId === 'memory') {
-            const timeUsed = 5.0 - memoryTimeLeft;
+            const timeUsed = 5.0 - scoredTimeLeft(memoryTimeLeft, words[currentWordIndex]?.word ?? '');
             scoreCalculation = calculateTotalScore(timeUsed, currentWordLevel, streakCount, true);
         } else {
             const timeUsed = 5.0;
@@ -89,7 +89,7 @@ export function useGameScore({ gameStyle, modeId, usedSpeakAgain = false }: UseG
         scoreBreakdownTimerRef.current = setTimeout(() => {
             setShowScoreBreakdown(false);
         }, 1500);
-    }, [gameStyle, modeId, streakCount, usedSpeakAgain, addChallengeScore, getCurrentWordLevel]);
+    }, [gameStyle, modeId, streakCount, usedSpeakAgain, addChallengeScore, getCurrentWordLevel, words, currentWordIndex]);
 
     // Calculate score for time up scenarios
     const calculateScoreForTimeUp = useCallback(() => {

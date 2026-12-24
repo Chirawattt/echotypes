@@ -6,10 +6,26 @@ import {
   calculateEchoModeScore,
   calculateComboMultiplier,
   calculateTypingModeScore,
-  formatScoreBreakdown
+  formatScoreBreakdown,
+  answerSeconds,
+  scoredTimeLeft
 } from '@/lib/scoring';
 
 describe('Scoring System', () => {
+  describe('answer time', () => {
+    it('gives longer words longer', () => {
+      expect(answerSeconds('cat')).toBe(5.2);
+      expect(answerSeconds('kitchen')).toBe(6.8);
+      expect(answerSeconds('take responsibility for')).toBe(13.2);
+    });
+
+    it('scores the same share of the clock the same, whatever the word length', () => {
+      expect(scoredTimeLeft(2.6, 'cat')).toBe(2.5);
+      expect(scoredTimeLeft(6.6, 'take responsibility for')).toBe(2.5);
+      expect(scoredTimeLeft(13.2, 'cat')).toBe(5); // a reading left over from a longer word
+    });
+  });
+
   describe('calculateTimeBonus', () => {
     it('should calculate correct time bonus for fast answer', () => {
       const timeUsed = 2.0; // 2 seconds

@@ -64,6 +64,10 @@ export function useGameLogic({ modeId, gameStyle, selectedTime, startLevel = dda
     
     // เพิ่ม state สำหรับติดตาม speak again
     const [usedSpeakAgain, setUsedSpeakAgain] = useState(false);
+    // What became of this run's score; null when there is no account to save it to
+    const [scoreSave, setScoreSave] = useState<'saving' | 'saved' | 'failed' | null>(null);
+    // The best this run went past, or null when it beat nothing
+    const [beatenBest, setBeatenBest] = useState<number | null>(null);
     
     // เพิ่ม state สำหรับติดตาม total words played
     const [totalWordsPlayed, setTotalWordsPlayed] = useState(0);
@@ -296,11 +300,6 @@ export function useGameLogic({ modeId, gameStyle, selectedTime, startLevel = dda
         currentGameRef.current = '';
         scoreSubmittedRef.current = false;
     }, [globalCleanup, speech]);
-
-    // Handle finish game for unlimited time mode
-    const handleFinishGame = useCallback(() => {
-        setStatus('gameOver');
-    }, [setStatus]);
 
     // Initialize game
     useEffect(() => {
@@ -633,6 +632,8 @@ export function useGameLogic({ modeId, gameStyle, selectedTime, startLevel = dda
 
             // Update in-memory high score for immediate UI feedback
             const currentScore = gameStyle === 'challenge' ? capturedState.finalTotalChallengeScore : capturedState.finalWordsTypedCount;
+            // A first run has nothing to beat
+            setBeatenBest(highScore > 0 && currentScore > highScore ? highScore : null);
             if (currentScore > highScore) {
                 setHighScore(currentScore);
             }
@@ -653,6 +654,7 @@ export function useGameLogic({ modeId, gameStyle, selectedTime, startLevel = dda
             }
 
             // Submit score to database if user is authenticated
+            setScoreSave(session?.user ? 'saving' : null);
             if (session?.user) {
                 const scoreData: GameScoreData = {
                     gameMode: modeId as 'echo' | 'memory' | 'typing',
@@ -669,6 +671,7 @@ export function useGameLogic({ modeId, gameStyle, selectedTime, startLevel = dda
 
                 // Submit score asynchronously
                 submitGameScore(scoreData).then(async (result) => {
+                    setScoreSave(result.success ? 'saved' : 'failed');
                     if (result.success) {
                         
                         // Refresh personal best from database if new high score
@@ -769,6 +772,8 @@ export function useGameLogic({ modeId, gameStyle, selectedTime, startLevel = dda
         currentTime, highScore, isWordVisible, promptText, streakCount, bestStreak,
         totalChallengeScore, lastScoreCalculation, usedSpeakAgain, totalWordsPlayed,
         timeSpent, // Add timeSpent to return object
+        scoreSave,
+        beatenBest,
         databaseBestStreak, // Mode+style specific best streak from database
         bestWpmAllStyles, // Best WPM across all styles for typing mode
         bestStreakAllStyles, // Best streak across all styles for current mode
@@ -803,7 +808,6 @@ export function useGameLogic({ modeId, gameStyle, selectedTime, startLevel = dda
         handleFormSubmit,
         handleRestartGame,
         handleHomeNavigation,
-        handleFinishGame,
         
         // Timer functions
         setIsEchoCountingDown: timers.setIsEchoCountingDown,

@@ -4,8 +4,10 @@ import { useGameStore } from "@/lib/stores/gameStore";
 import PixelIcon from "@/components/ui/PixelIcon";
 import { findMode } from "@/lib/modes";
 import { playWord } from "@/lib/wordAudio";
+import Loading from "@/components/ui/Loading";
+import CountUp from "@/components/game/CountUp";
 
-export default function GameOver({ modeId, handleRestartGame, handleHomeNavigation, gameStyle, totalChallengeScore, sessionBestStreak, bestWpmAllStyles, bestStreakAllStyles, timeSpent }: {
+export default function GameOver({ modeId, handleRestartGame, handleHomeNavigation, gameStyle, totalChallengeScore, sessionBestStreak, bestWpmAllStyles, bestStreakAllStyles, timeSpent, scoreSave, beatenBest }: {
     modeId: string;
     handleRestartGame: () => void;
     handleHomeNavigation?: () => void;
@@ -16,6 +18,8 @@ export default function GameOver({ modeId, handleRestartGame, handleHomeNavigati
     bestWpmAllStyles?: number;
     bestStreakAllStyles?: number;
     timeSpent?: { minutes: number; seconds: number };
+    scoreSave?: 'saving' | 'saved' | 'failed' | null;
+    beatenBest?: number | null;
 }) {
 
     const router = useRouter();
@@ -59,38 +63,93 @@ export default function GameOver({ modeId, handleRestartGame, handleHomeNavigati
     const newRecord = thisRoundBestStreak > databaseBestStreak;
     const time = `${String(displayTimeSpent.minutes).padStart(2, '0')}:${String(displayTimeSpent.seconds).padStart(2, '0')}`;
 
-    const facts: [string, string | number][] = [
-        ['ความแม่นยำ', `${accuracy}%`],
-        modeId === 'typing' ? ['ความเร็ว', `${wpm} WPM`] : ['เวลาที่ใช้', time],
-        ['ตอบถูก', `${correctCount} คำ`],
-        ['ตอบผิด', `${incorrectWords.length} คำ`],
-        ['ติดกันนานสุดรอบนี้', thisRoundBestStreak],
-        ['สถิติติดกันของคุณ', newRecord ? `${allTimeBestStreak} สถิติใหม่` : allTimeBestStreak],
-        [gameStyle === 'challenge' ? 'คะแนนดีที่สุด' : modeId === 'typing' ? 'ความเร็วดีที่สุด' : 'จำนวนคำดีที่สุด', best],
+    // [label, figure, unit, colour]; a string figure is shown as it is
+    const thisRun: [string, number | string, string?, string?][] = [
+        ['ความแม่นยำ', accuracy, '%'],
+        modeId === 'typing' ? ['ความเร็ว', wpm, 'WPM'] : ['เวลาที่ใช้', time],
+        ['ตอบถูก', correctCount, 'คำ', 'text-[#2f6b2a]'],
+        ['ตอบผิด', incorrectWords.length, 'คำ', 'text-[#a33a26]'],
     ];
+    const bestLabel = gameStyle === 'challenge' ? 'คะแนนดีที่สุด' : modeId === 'typing' ? 'ความเร็วดีที่สุด' : 'จำนวนคำดีที่สุด';
+    const records: [string, number, string?][] = [
+        ['ติดกันนานสุดรอบนี้', thisRoundBestStreak],
+        ['สถิติติดกันของคุณ', allTimeBestStreak, newRecord ? 'สถิติใหม่' : undefined],
+    ];
+    // A run that has just set the record would only repeat the big number here
+    if (beatenBest == null) records.push([bestLabel, parseInt(String(best), 10), String(best).endsWith('WPM') ? 'WPM' : undefined]);
+    const mode = findMode(modeId);
 
     return (
-        <main id="page-main" className="mx-auto min-h-dvh w-full max-w-5xl px-4 pb-10 pt-20">
-            <h1 className="font-pixel text-5xl leading-none text-lamp sm:text-7xl">Game Complete!</h1>
+        <main id="page-main" className="mx-auto min-h-dvh w-full max-w-5xl px-4 pb-10 pt-20 short:pt-16">
+            <h1 className="font-pixel text-5xl leading-none text-lamp sm:text-7xl short:text-4xl">Game Complete!</h1>
 
-            {/* A train ticket: the stub on the left holds the one number that matters */}
-            <section className="notch mt-5 grid bg-paper text-night md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-                <div className="border-b-4 border-dashed border-night/30 p-6 md:border-b-0 md:border-r-4 sm:p-8">
-                    <p className="font-semibold">{findMode(modeId)?.name} {gameStyle === 'challenge' ? 'แบบท้าทาย' : 'แบบฝึกฝน'}</p>
-                    <p className="mt-2 font-pixel text-8xl leading-[0.85] sm:text-9xl">{displayScore}</p>
-                    <p className="text-lg font-medium">{gameStyle === 'challenge' ? 'คะแนน' : modeId === 'typing' ? 'คำ หลังหักคำที่ผิด' : 'คำที่ถูก'}</p>
+            {/* A train ticket in a pixel frame: the stub holds the one number that matters */}
+            <div className="ticket-cut mt-5 bg-night p-1.5 short:mt-2">
+                <div className="ticket-cut bg-lamp p-1.5">
+                    <div className="ticket-cut bg-night p-1">
+                        <section className="ticket-cut grid bg-paper text-night md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+                            <div className="relative p-5 text-center sm:p-7 short:p-2.5">
+                                {['left-5 top-3', 'left-3 top-5', 'left-5 bottom-3', 'left-3 bottom-5'].map((spot) => (
+                                    <span key={spot} aria-hidden="true" className={`absolute size-1.5 bg-ember ${spot}`} />
+                                ))}
+                                <p className="notch inline-block bg-night p-[3px]">
+                                    <span className="notch block px-4 py-1 font-bold" style={{ background: mode?.ink }}>
+                                        {mode?.name} · {gameStyle === 'challenge' ? 'แบบท้าทาย' : 'แบบฝึกฝน'}
+                                    </span>
+                                </p>
+                                <p className="mt-3 font-pixel text-8xl leading-[0.85] sm:text-9xl short:mt-1 short:text-7xl"><CountUp value={displayScore} /></p>
+                                <p className="text-lg font-medium">{gameStyle === 'challenge' ? 'คะแนน' : modeId === 'typing' ? 'คำ หลังหักคำที่ผิด' : 'คำที่ถูก'}</p>
+                                {beatenBest != null && (
+                                    <div className="mt-3 short:mt-1">
+                                        {/* Stamped on the stub once the score has finished counting */}
+                                        <p className="stamp notch inline-block -rotate-3 bg-night p-1">
+                                            <span className="notch flex items-center gap-2 bg-lamp px-4 py-1 text-xl font-bold">
+                                                <PixelIcon name="trophy" />สถิติใหม่!
+                                            </span>
+                                        </p>
+                                        <p className="mt-2 font-medium short:mt-0 short:text-sm">สถิติเดิม {beatenBest} เพิ่มขึ้น +{displayScore - beatenBest}</p>
+                                    </div>
+                                )}
+                            </div>
+                            {/* The dashed tear line: across on phones, down on wider screens */}
+                            <div className="relative px-5 py-4 short:py-1.5 before:absolute before:inset-x-3 before:top-0 before:h-1.5 before:bg-[repeating-linear-gradient(90deg,var(--color-night)_0_8px,transparent_8px_16px)] sm:px-8 md:before:inset-x-auto md:before:inset-y-3 md:before:left-0 md:before:h-auto md:before:w-1.5 md:before:bg-[repeating-linear-gradient(var(--color-night)_0_8px,transparent_8px_16px)]">
+                                <dl className="grid h-full content-center">
+                                    <div className="grid grid-cols-2 gap-x-4">
+                                        {thisRun.map(([label, figure, unit, colour]) => (
+                                            <div key={label} className="border-b-[3px] border-dotted border-night/25 py-1 short:py-0">
+                                                <dt className="text-sm">{label}</dt>
+                                                <dd className={`font-pixel text-4xl leading-none sm:text-5xl short:text-3xl ${colour ?? ''}`}>
+                                                    {typeof figure === 'number' ? <CountUp value={figure} /> : figure}
+                                                    {unit && <span className="ml-1 font-sans text-base font-semibold">{unit}</span>}
+                                                </dd>
+                                            </div>
+                                        ))}
+                                    </div>
+                                    {records.map(([label, figure, note]) => (
+                                        <div key={label} className="flex items-center justify-between gap-4 py-0.5 short:py-0">
+                                            <dt className="text-sm">{label}</dt>
+                                            <dd className="font-pixel text-3xl leading-none">
+                                                <CountUp value={figure} />
+                                                {note && <span className="ml-1 font-sans text-sm font-semibold">{note}</span>}
+                                            </dd>
+                                        </div>
+                                    ))}
+                                </dl>
+                            </div>
+                        </section>
+                    </div>
                 </div>
-                <dl className="grid content-center px-6 py-4 sm:px-8">
-                    {facts.map(([label, value]) => (
-                        <div key={label} className="flex items-baseline justify-between gap-4 py-1">
-                            <dt>{label}</dt>
-                            <dd className="text-right font-semibold tabular-nums">{value}</dd>
-                        </div>
-                    ))}
-                </dl>
-            </section>
+            </div>
 
-            <div className="mt-5 flex flex-wrap gap-3">
+            {scoreSave === 'saving' ? (
+                <Loading label="กำลังบันทึกคะแนน" className="halo mt-4" />
+            ) : scoreSave && (
+                <p role="status" className="halo mt-4 text-center">
+                    {scoreSave === 'saved' ? 'บันทึกคะแนนแล้ว' : 'บันทึกคะแนนไม่สำเร็จ เช็กอินเทอร์เน็ตแล้วลองเล่นรอบใหม่'}
+                </p>
+            )}
+
+            <div className="mt-5 flex flex-wrap gap-3 short:mt-3">
                 <button onClick={handleRestartGame} data-testid="restart-game" className="btn btn-go min-h-14 px-8 text-lg">เริ่มใหม่</button>
                 <button
                     onClick={() => {

@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingScreen } from '@/components/ui/Loading';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { Suspense } from 'react';
@@ -39,7 +40,7 @@ function AuthErrorContent() {
 
 export default function AuthError() {
   return (
-    <Suspense fallback={<main id="page-main" className="min-h-dvh px-4 pt-[30vh] text-center"><p className="text-xl">Loading...</p></main>}>
+    <Suspense fallback={<LoadingScreen />}>
       <AuthErrorContent />
     </Suspense>
   );

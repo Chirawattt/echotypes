@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingScreen } from '@/components/ui/Loading';
 import { useState, useEffect, useCallback } from 'react';
 import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
@@ -78,7 +79,7 @@ export default function SignUp() {
   };
 
   if (status === 'loading' || checkingUser) {
-    return <main id="page-main" className="min-h-dvh px-4 pt-[30vh] text-center"><p className="text-xl">Loading...</p></main>;
+    return <LoadingScreen />;
   }
 
   return (

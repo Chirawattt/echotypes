@@ -27,6 +27,22 @@ tests/
 └── README.md         # This file
 ```
 
+## What to run after a change
+
+Run only what the change touches.
+
+| Changed | Run |
+|---|---|
+| Docs, comments | nothing |
+| Looks or copy of one page | `npm run test:e2e:quick -- -g "<test name>"` |
+| Sign-in, sign-up, profile | `npm run test:e2e:quick -- auth.spec.ts` |
+| Links, back button, mode or station pages | `npm run test:e2e:quick -- navigation.spec.ts` |
+| Sound, settings, title, train scene | `npm run test:e2e:quick -- redesign.spec.ts` |
+| Code in `lib/`, `hooks/`, `app/api/` | `npm run test:changed` (unit tests that import it) |
+| Core game logic (game hooks, stores, scoring, difficulty), dependencies, config, or before a merge | `npm run test:all` (Jest, then desktop and phone Chrome) |
+
+`test:changed` looks at uncommitted changes only.
+
 ## Running Tests
 
 ### Unit Tests (Jest)

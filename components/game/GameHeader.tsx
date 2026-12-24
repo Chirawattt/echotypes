@@ -9,11 +9,13 @@ interface GameHeaderProps {
   score: number;
   /** Seconds left, or null when the run has no clock. */
   timeLeft: number | null;
+  /** Close to losing: the hearts tremble. */
+  danger: boolean;
 }
 
 const number = 'mr-1.5 font-pixel text-3xl leading-none text-lamp tabular-nums';
 
-export default function GameHeader({ modeId, lives, score, timeLeft }: GameHeaderProps) {
+export default function GameHeader({ modeId, lives, score, timeLeft, danger }: GameHeaderProps) {
   const { currentDifficultyLevel, streakCount, startTime } = useGameStore();
   const current = Math.max(1, Math.min(6, currentDifficultyLevel)) - 1;
 
@@ -40,7 +42,7 @@ export default function GameHeader({ modeId, lives, score, timeLeft }: GameHeade
             <span><b className={`${number} font-normal`}>{liveWpm(score, startTime, Date.now())}</b>WPM</span>
           </>
         ) : (
-          <span role="img" aria-label={`เหลือหัวใจ ${lives} จาก 3`} className="flex gap-1 text-brick">
+          <span role="img" aria-label={`เหลือหัวใจ ${lives} จาก 3`} className={`flex gap-1 text-brick ${danger ? 'shake' : ''}`}>
             {[0, 1, 2].map((i) => <PixelIcon key={i} name={i < lives ? 'heart' : 'heartEmpty'} />)}
           </span>
         )}

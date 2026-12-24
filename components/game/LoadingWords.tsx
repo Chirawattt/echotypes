@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import Loading from '@/components/ui/Loading';
 
 export default function LoadingWords() {
     // The game hook stays on "loading" when no words arrive, so a long wait is the only sign of a failure.
@@ -23,7 +24,7 @@ export default function LoadingWords() {
                     </div>
                 </div>
             ) : (
-                <h1 className="text-balance text-2xl font-semibold sm:text-3xl">กำลังเตรียมคำศัพท์ของคุณ...</h1>
+                <Loading label="กำลังเตรียมคำศัพท์ของคุณ..." className="text-balance text-2xl font-semibold sm:text-3xl" />
             )}
         </main>
     );

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useParams } from "next/navigation";
 import { useSession } from "next-auth/react";
 import PixelIcon from "@/components/ui/PixelIcon";
+import Loading from "@/components/ui/Loading";
 import { findMode, LEVELS, type ModeId } from "@/lib/modes";
 import { getReachedLevel } from "@/lib/reachedLevel";
 
@@ -46,14 +47,23 @@ export default function DDAPreGamePage() {
   const { data: session, status } = useSession();
   const [style, setStyle] = useState<(typeof STYLES)[number]["id"]>("challenge");
   const [time, setTime] = useState("unlimited");
-  const [reached, setReached] = useState(1);
+  // null until we know how far this player has been
+  const [reached, setReached] = useState<number | null>(null);
   const [level, setLevel] = useState(1);
 
-  // Only the browser knows this, so it arrives after the first render
+  // Only the browser knows who is playing, so this arrives after the first render
   useEffect(() => {
-    setReached(getReachedLevel(modeId));
-    setLevel(getReachedLevel(modeId));
-  }, [modeId]);
+    setReached(null);
+    if (status === "loading") return;
+    let stale = false;
+    setLevel(1);
+    getReachedLevel(modeId, style, status === "authenticated").then((furthest) => {
+      if (stale) return;
+      setReached(furthest);
+      setLevel(furthest);
+    });
+    return () => { stale = true; };
+  }, [modeId, style, status]);
 
   const mode = findMode(modeId);
   if (!mode) {
@@ -119,7 +129,7 @@ export default function DDAPreGamePage() {
             <legend className="mb-3 text-lg font-semibold">สถานีเริ่ม</legend>
             <div className="grid grid-cols-6 gap-2">
               {LEVELS.map((name, i) => {
-                const locked = i + 1 > reached;
+                const locked = i + 1 > (reached ?? 0);
                 return (
                   <label key={name} className={locked ? "block cursor-not-allowed py-2.5 text-center font-pixel text-2xl leading-none text-mist" : `${choice} py-2.5 text-center font-pixel text-2xl leading-none`}>
                     <input type="radio" name="level" value={i + 1} checked={level === i + 1} disabled={locked} onChange={() => setLevel(i + 1)} className="sr-only" />
@@ -128,10 +138,14 @@ export default function DDAPreGamePage() {
                 );
               })}
             </div>
-            <p id="station-hint" className="mt-2 text-mist">{reached < 6 ? "ไปถึงสถานีไหน รอบหน้าเริ่มจากสถานีนั้นได้" : "คุณไปถึงครบทุกสถานีแล้ว"}</p>
+            {reached === null ? (
+              <Loading label="กำลังโหลดสถานีของคุณ" className="mt-2 text-mist" />
+            ) : (
+              <p id="station-hint" className="mt-2 text-mist">{reached < 6 ? "ไปถึงสถานีไหน รอบหน้าเริ่มจากสถานีนั้นได้" : "คุณไปถึงครบทุกสถานีแล้ว"}</p>
+            )}
           </fieldset>
 
-          <button type="submit" className="btn btn-go mt-6 min-h-14 w-full text-xl">เริ่มเล่น</button>
+          <button type="submit" disabled={reached === null} className="btn btn-go mt-6 min-h-14 w-full text-xl">เริ่มเล่น</button>
           {!session && status !== "loading" && (
             <p data-testid="guest-warning" className="mt-3 text-mist">ยังไม่ได้เข้าสู่ระบบ คะแนนรอบนี้จะไม่ถูกบันทึก</p>
           )}

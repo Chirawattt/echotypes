@@ -26,6 +26,12 @@ export interface ScoringConfig {
     maxStreakMultiplier: number;
 }
 
+/** Seconds to answer in the Echo and Memory challenges: longer words need longer to find on the keyboard. */
+export const answerSeconds = (word: string) => Math.round((4 + 0.4 * word.length) * 10) / 10;
+
+/** The clock reading restated on the 5 second scale scores use, so a long word earns no more speed bonus. */
+export const scoredTimeLeft = (timeLeft: number, word: string) => Math.min(5, (timeLeft * 5) / answerSeconds(word));
+
 // Default scoring configuration
 export const DEFAULT_SCORING_CONFIG: ScoringConfig = {
     baseScore: 100,

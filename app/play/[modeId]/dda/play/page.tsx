@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { useParams, useSearchParams } from 'next/navigation';
+import { useSession } from 'next-auth/react';
 import { Suspense } from 'react';
 import { useGameLogic } from '@/hooks/useGameLogic';
 import { useDeviceDetection } from '@/hooks/useDeviceDetection';
@@ -18,6 +19,9 @@ import VirtualKeyboard from '@/components/game/VirtualKeyboard';
 import LevelChangeNotification from '@/components/game/LevelChangeNotification';
 import C2MasteryNotification from '@/components/game/C2MasteryNotification';
 import Segments from '@/components/game/Segments';
+import ScoreCounter from '@/components/game/ScoreCounter';
+import RecordCelebration from '@/components/game/RecordCelebration';
+import PixelIcon from '@/components/ui/PixelIcon';
 import { shouldOfferC2Completion } from '@/lib/ddaWords';
 import { useGameStore } from '@/lib/stores/gameStore';
 import { useSceneStore } from '@/lib/stores/sceneStore';
@@ -63,9 +67,43 @@ function DDAGamePlayPageContent() {
     const hasFire = modeId === 'typing' && gameStyle === 'challenge';
 
     // Reaching a level unlocks it as a starting station
+    const { status: authStatus } = useSession();
     useEffect(() => {
-        if (status === 'playing') saveReachedLevel(modeId, currentDifficultyLevel);
-    }, [status, modeId, currentDifficultyLevel]);
+        if (status === 'playing' && authStatus !== 'loading') {
+            saveReachedLevel(modeId, gameStyle, currentDifficultyLevel, authStatus === 'authenticated');
+        }
+    }, [status, modeId, gameStyle, currentDifficultyLevel, authStatus]);
+
+    // Said once, the moment the run goes past the best score
+    const [recordNotice, setRecordNotice] = useState<'waiting' | 'flying' | 'done'>('waiting');
+    // The ball has reached the score, which keeps its new look for the rest of the run
+    const [recordLanded, setRecordLanded] = useState(false);
+    const landRecord = useCallback(() => setRecordLanded(true), []);
+    const finishRecord = useCallback(() => setRecordNotice('done'), []);
+    const runScore = gameStyle === 'challenge' ? gameLogic.totalChallengeScore : score;
+    const pastBest = status === 'playing' && gameLogic.highScore > 0 && runScore > gameLogic.highScore;
+    useEffect(() => {
+        if (status === 'loading') {
+            setRecordNotice('waiting');
+            setRecordLanded(false);
+        } else if (pastBest) {
+            setRecordNotice((now) => (now === 'waiting' ? 'flying' : now));
+        } else if (status !== 'playing' && recordNotice === 'flying') {
+            // Cut short by a level change or the end of the run: do not replay it afterwards
+            setRecordNotice('done');
+            setRecordLanded(true);
+        }
+    }, [status, pastBest, recordNotice]);
+
+    // How close the run is to ending: the fire in typing, the answer clock and last heart elsewhere
+    const answerLeft = gameStyle !== 'challenge' || gameLogic.isTransitioning ? 0
+        : modeId === 'echo' && gameLogic.isEchoCountingDown ? gameLogic.echoTimeLeft
+        : modeId === 'memory' && !gameLogic.isWordVisible ? gameLogic.memoryTimeLeft
+        : 0;
+    const danger: 0 | 1 | 2 = status !== 'playing' ? 0
+        : modeId === 'typing' ? (!hasFire ? 0 : energy < 3 ? 2 : energy < 5 ? 1 : 0)
+        : answerLeft > 0 && answerLeft <= 2 ? 2
+        : gameLogic.lives === 1 ? 1 : 0;
 
     // The scene mirrors the run
     useEffect(() => {
@@ -76,8 +114,9 @@ function DDAGamePlayPageContent() {
             level: currentDifficultyLevel,
             hops: score,
             arrived: status === 'gameOver' || status === 'levelUp',
+            danger,
         });
-    }, [hasFire, energy, maxEnergy, heatLevel, score, currentDifficultyLevel, status]);
+    }, [hasFire, energy, maxEnergy, heatLevel, score, currentDifficultyLevel, status, danger]);
     useEffect(() => () => useSceneStore.getState().park(), []);
 
     // Virtual Keyboard Handler for Mobile Devices
@@ -170,6 +209,8 @@ function DDAGamePlayPageContent() {
                 bestWpmAllStyles={gameLogic.bestWpmAllStyles}
                 bestStreakAllStyles={gameLogic.bestStreakAllStyles}
                 timeSpent={gameLogic.timeSpent}
+                scoreSave={gameLogic.scoreSave}
+                beatenBest={gameLogic.beatenBest}
             />
         );
     }
@@ -182,10 +223,12 @@ function DDAGamePlayPageContent() {
     return (
         <main
             id="page-main"
-            className="flex min-h-dvh flex-col overflow-x-clip pt-14 sm:pt-16"
+            className="flex min-h-dvh flex-col overflow-x-clip bg-[linear-gradient(black,transparent_10rem)] pt-14 sm:pt-16"
             style={{ '--ink': findMode(modeId)?.ink } as React.CSSProperties}
         >
+            {danger === 2 && <div aria-hidden="true" data-testid="danger-edge" className="danger-edge pointer-events-none fixed inset-0 z-50" />}
             <GameHeader
+                danger={danger > 0}
                 modeId={modeId}
                 lives={gameLogic.lives}
                 score={score}
@@ -236,6 +279,8 @@ function DDAGamePlayPageContent() {
                     viewingTime={memoryChallenge ? calculateViewTime(gameLogic.currentDifficultyLevel || 1) : undefined}
                 />
 
+                {recordNotice === 'flying' && status === 'playing' && <RecordCelebration onArrive={landRecord} onDone={finishRecord} />}
+
                 <LevelChangeNotification currentLevel={gameLogic.currentDifficultyLevel} />
 
                 <C2MasteryNotification
@@ -246,27 +291,33 @@ function DDAGamePlayPageContent() {
                 />
             </section>
 
-            {/* Solid strip: the scene behind it is too busy to read on */}
-            <footer className="flex min-h-14 items-center gap-3 bg-night px-4 py-2 short:min-h-11 short:py-0 font-medium sm:gap-4 sm:px-8">
+            {/* Darkest at the bottom, so the readouts stay legible over the scene */}
+            <footer className="relative flex min-h-14 items-center gap-3 bg-linear-to-t from-black to-transparent px-4 py-2 short:min-h-11 short:py-0 font-medium sm:gap-4 sm:px-8">
                 {modeId !== 'typing' && <div ref={setControls} className="flex min-w-0 flex-1 items-center gap-3 sm:gap-4" />}
+                {/* The number to beat: flush with the screen edge, just above the score. Moves up with the run once passed */}
+                {gameLogic.highScore > 0 && (
+                    <p className={`absolute bottom-full right-0 mb-2 rounded-l-2xl bg-night/85 py-1 pl-4 pr-4 text-right text-sm font-medium transition-all duration-500 sm:pr-8 lg:text-lg ${recordNotice !== 'waiting' ? 'invisible translate-y-4 opacity-0' : ''}`}>
+                        ดีที่สุด <b className="block font-pixel text-3xl font-normal leading-none text-lamp tabular-nums lg:text-5xl">{Math.max(gameLogic.highScore, runScore)}</b>
+                    </p>
+                )}
                 {hasFire && (
                     <>
-                        <span className="hidden sm:inline">ไฟในเตา</span>
+                        <PixelIcon name="stove" className={`size-6 lg:size-8 ${gameLogic.isLowEnergy ? 'text-brick' : 'text-ember'} ${danger ? 'shake' : ''}`} />
                         <Segments value={energy} max={maxEnergy} count={maxEnergy} low={gameLogic.isLowEnergy} label="ไฟในเตา" className="max-w-md flex-1" />
                         {heatLevel.level > 1 && <span className="hidden font-pixel text-2xl leading-none text-ember sm:inline">{heatLevel.name}</span>}
                     </>
                 )}
-                {selectedTime === null && (
-                    <button type="button" onClick={gameLogic.handleFinishGame} className="btn">จบรอบนี้</button>
-                )}
-                <p className="ml-auto whitespace-nowrap">
-                    <span className="mr-2 font-pixel text-4xl leading-none tabular-nums">
-                        {gameStyle === 'challenge' ? gameLogic.totalChallengeScore : score}
-                    </span>
+                <div className="ml-auto whitespace-nowrap text-right lg:text-2xl">
+                    {recordLanded && (
+                        <p data-testid="record-tag" className="record-pop absolute bottom-full right-4 mb-1 flex items-center gap-1 whitespace-nowrap text-lg font-semibold text-ember sm:right-8 lg:text-2xl">
+                            <PixelIcon name="trophy" className="size-5" />สถิติใหม่!
+                        </p>
+                    )}
+                    <ScoreCounter value={runScore} record={recordLanded} />
                     <span className={gameStyle === 'challenge' ? 'sr-only min-[360px]:not-sr-only' : ''}>
                         {gameStyle === 'challenge' ? 'คะแนน' : modeId === 'typing' ? 'คำ หลังหักคำที่ผิด' : 'คำที่ถูก'}
                     </span>
-                </p>
+                </div>
             </footer>
 
             {isMobile && <VirtualKeyboard onKeyPress={handleVirtualKeyPress} />}
