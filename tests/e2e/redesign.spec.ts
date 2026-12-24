@@ -56,6 +56,32 @@ test.describe('Night train redesign', () => {
     }
   });
 
+  for (const button of ['Go home', 'Back']) {
+    test(`leaving with "${button}" during the 3-2-1 stops the voice`, async ({ page }) => {
+      await page.addInitScript(() => {
+        const w = window as unknown as { voice?: 'playing' | 'stopped' };
+        const { play, pause } = HTMLMediaElement.prototype;
+        HTMLMediaElement.prototype.play = function () {
+          if (this.src.includes('countdown')) w.voice = 'playing';
+          return play.call(this).catch(() => {}); // autoplay may be refused, the call to stop is what counts
+        };
+        HTMLMediaElement.prototype.pause = function () {
+          if (this.src.includes('countdown') && w.voice) w.voice = 'stopped';
+          pause.call(this);
+        };
+        // A browser that refused to play still reports paused, which would skip the stop
+        Object.defineProperty(HTMLMediaElement.prototype, 'paused', { get: () => false });
+      });
+      await serveWord(page, 'kitchen');
+      await page.clock.install();
+      await page.goto('/play/typing/dda/play?style=challenge');
+      await expect(page.getByRole('heading', { name: 'รถไฟจะออกใน' })).toBeVisible({ timeout: 25000 });
+      await page.getByRole('button', { name: button, exact: true }).click();
+      await expect(page).not.toHaveURL(/dda\/play/, { timeout: 15000 });
+      await expect.poll(() => page.evaluate(() => (window as unknown as { voice?: string }).voice)).toBe('stopped');
+    });
+  }
+
   test('Echo plays the recording and only then starts the clock', async ({ page }) => {
     await serveWord(page, 'kitchen');
     const recording = page.waitForResponse('**/words/kitchen.mp3');

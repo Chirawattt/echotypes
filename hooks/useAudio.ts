@@ -39,7 +39,11 @@ export function useAudio() {
         registerAudioRef(completedAudioRef);
         registerAudioRef(countdownAudioRef);
 
+        const sounds = [keypressAudioRef, correctAudioRef, levelUpAudioRef, incorrectAudioRef, completedAudioRef, countdownAudioRef].map((ref) => ref.current);
+
         return () => {
+            // These never join the page, and leaving must silence them here: this runs before the page's own cleanup
+            sounds.forEach((sound) => sound?.pause());
             unregisterAudioRef(keypressAudioRef);
             unregisterAudioRef(correctAudioRef);
             unregisterAudioRef(levelUpAudioRef);
