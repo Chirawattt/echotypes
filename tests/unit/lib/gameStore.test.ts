@@ -319,6 +319,51 @@ describe('GameStore', () => {
     });
   });
 
+  describe('Second chance for missed words', () => {
+    const words = Array.from({ length: 20 }, (_, i) => ({ word: `w${i}`, meaning: `m${i}`, level: 'a1' }));
+    const store = () => useGameStore.getState();
+    const advance = (n: number) => { for (let i = 0; i < n; i++) store().incrementWordIndex(); };
+    const missCurrent = () => store().addIncorrectWord({ correct: store().words[store().currentWordIndex].word, incorrect: 'x' });
+
+    it.each([[0, 3], [0.99, 5]])('brings a missed word back once (random %d: %d words later)', (random, distance) => {
+      jest.spyOn(Math, 'random').mockReturnValue(random);
+      store().initializeGame(words);
+      missCurrent();
+      expect(store().words).toHaveLength(20); // nothing moves until the player does
+      advance(distance);
+      expect(store().words[store().currentWordIndex]).toEqual({ ...words[0], isRetry: true });
+
+      missCurrent(); // missed again: no third try
+      advance(10);
+      expect(store().words.filter((w) => w.word === 'w0')).toHaveLength(2);
+      expect(store().words[store().currentWordIndex].word).toBe(`w${distance + 9}`);
+      jest.restoreAllMocks();
+    });
+
+    it('keeps the missed word and its meaning through a level change', () => {
+      store().initializeGame(words);
+      missCurrent();
+      store().setWords(Array.from({ length: 20 }, (_, i) => ({ word: `n${i}`, meaning: '', level: 'a2' })));
+      store().setCurrentWordIndex(-1);
+      advance(6);
+      expect(store().words.some((w) => w.word === 'w0' && w.isRetry)).toBe(true);
+      expect(store().incorrectWords[0].meaning).toBe('m0');
+    });
+
+    it('starts and restarts at the chosen level, and forgets it when leaving', () => {
+      store().setStartLevel(3);
+      store().initializeGame(words);
+      expect(store().currentDifficultyLevel).toBe(3);
+      store().setCurrentDifficultyLevel(5);
+      missCurrent();
+      store().resetGame();
+      expect(store().currentDifficultyLevel).toBe(3);
+      expect(store().missedQueue).toEqual([]);
+      store().globalCleanup();
+      expect(store().startLevel).toBe(1);
+    });
+  });
+
   describe('Game Initialization and Reset', () => {
     it('should initialize game with words correctly', () => {
       const { result } = renderHook(() => useGameStore());

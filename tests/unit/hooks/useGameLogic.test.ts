@@ -28,6 +28,7 @@ Object.defineProperty(window, "localStorage", {
 const mockAudioHooks = {
   playSound: jest.fn(),
   correctAudioRef: { current: null },
+  levelUpAudioRef: { current: null },
   incorrectAudioRef: { current: null },
   completedAudioRef: { current: null },
   countdownAudioRef: { current: null },
@@ -37,7 +38,7 @@ const mockAudioHooks = {
 const mockSpeechHooks = {
   speak: jest.fn(),
   cancelSpeech: jest.fn(),
-  currentUtteranceRef: { current: null },
+  spokenCount: 0,
 };
 
 const mockDDAHooks = {

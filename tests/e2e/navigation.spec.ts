@@ -131,15 +131,14 @@ test.describe("Navigation and UI Flow", () => {
     await expect(page.locator("h1")).toContainText("Choose Your Mode");
 
     // Should see all game modes
-    // Carousel shows one selected mode; default should be Echo Mode
     await expect(
       page.getByRole("heading", { name: "Echo Mode" })
     ).toBeVisible();
 
-    // Go back to home (may land on / or /play depending on history)
+    // Go back to home, where the site header is hidden
     await page.click('button[aria-label="Go home"]');
-    await expect(page).toHaveURL(/\/(|play)$/);
-    await expect(page.locator("header")).toBeVisible();
+    await expect(page).toHaveURL("/");
+    await expect(page.locator("header")).toHaveCount(0);
   });
 
   test("should navigate to profile page", async ({ page }) => {
@@ -285,11 +284,9 @@ test.describe("Navigation and UI Flow", () => {
     await expect(
       page.getByRole("heading", { name: "Echo Mode" })
     ).toBeVisible();
-    // Carousel shows one card; just ensure the start button exists
     await expect(page.getByText("เริ่มเล่น Echo Mode")).toBeVisible();
 
-    // Simulate interactions with click (tap requires hasTouch context in project config)
-    await page.click("text=Echo Mode");
+    // The whole row is the link, so one click starts the mode
     await page.click("text=เริ่มเล่น Echo Mode");
     await expect(page).toHaveURL(/\/play\/echo\/dda/);
   });
@@ -374,39 +371,20 @@ test.describe("Navigation and UI Flow", () => {
 
   test("should handle browser back/forward navigation", async ({ page }) => {
     await page.goto("/");
-
-    // Navigate through several pages
-    await page.click('[data-testid="start-play"]');
-    // Go into echo mode pre-game via start button
-    await page.click("text=เริ่มเล่น Echo Mode");
-
-    // Use browser back button
-    await page.goBack();
-    // Some navigations might go to about:blank in fresh contexts; redirect to a safe page
-    if (page.url() === "about:blank") {
-      await page.goto("/play");
-    }
-    await expect(page).toHaveURL(/\/(play|)$/);
-
     await page.getByTestId("start-play").click();
-    if (page.url() === "about:blank") {
-      await page.goto("/");
-    }
+    await expect(page).toHaveURL("/play");
+    await page.getByText("เริ่มเล่น Echo Mode").click();
+    await expect(page).toHaveURL("/play/echo/dda");
+
+    await page.goBack();
+    await expect(page).toHaveURL("/play");
+    await page.goBack();
     await expect(page).toHaveURL("/");
-
-    // Use browser forward button
     await page.goForward();
-    if (page.url() === "about:blank") {
-      await page.getByRole("button", { name: "Go home" }).click();
-    }
-    // Depending on history, we may land on home or /play; accept either
-    await expect(page).toHaveURL(/\/(play|)$/);
-
+    await expect(page).toHaveURL("/play");
     await page.goForward();
-    if (page.url() === "about:blank") {
-      await page.goto("/play/echo/dda");
-    }
-    await expect(page).toHaveURL(/\/(play\/echo\/dda|play|)$/);
+    await expect(page).toHaveURL("/play/echo/dda");
+    await expect(page.getByRole("heading", { name: "Ready to play?" })).toBeVisible();
   });
 
   test("should handle deep linking correctly", async ({ page }) => {

@@ -14,6 +14,7 @@
 
 import React from 'react';
 import { useGameStore } from './stores/gameStore';
+import { stopWord } from './wordAudio';
 
 // Store for tracking audio refs that need to be cleaned up
 const audioRefs: Set<React.RefObject<HTMLAudioElement | null>> = new Set();
@@ -74,9 +75,7 @@ export const globalCleanup = () => {
     // Game state should only be reset when explicitly restarting a game
     
     // Cancel any ongoing speech synthesis
-    if (typeof window !== 'undefined' && window.speechSynthesis) {
-        window.speechSynthesis.cancel();
-    }
+    stopWord();
 
     // Stop all audio elements including countdown audio
     const audioElements = document.querySelectorAll('audio');
@@ -110,30 +109,6 @@ export const globalCleanup = () => {
     activeIntervals.forEach(id => window.clearInterval(id));
     activeTimeouts.clear();
     activeIntervals.clear();
-
-    // For existing timers that aren't tracked, do a limited cleanup
-    // This is safer than clearing all possible IDs
-    const recentTimeoutIds = 100; // Only clear recent IDs
-    const recentIntervalIds = 100;
-    
-    const highestTimeoutId = window.setTimeout(() => {}, 0);
-    window.clearTimeout(highestTimeoutId);
-    
-    for (let i = Math.max(0, highestTimeoutId - recentTimeoutIds); i < highestTimeoutId; i++) {
-        window.clearTimeout(i);
-    }
-
-    const highestIntervalId = window.setInterval(() => {}, 0);
-    window.clearInterval(highestIntervalId);
-    
-    for (let i = Math.max(0, highestIntervalId - recentIntervalIds); i < highestIntervalId; i++) {
-        window.clearInterval(i);
-    }
-
-    // Clear any animation frames
-    const animationId = window.requestAnimationFrame(() => {});
-    window.cancelAnimationFrame(animationId);
-    
 };
 
 // Separate function for game resets (when user explicitly restarts)
@@ -183,9 +158,7 @@ export const cancelAllTimers = () => {
 };
 
 export const cancelSpeechSynthesis = () => {
-    if (typeof window !== 'undefined' && window.speechSynthesis) {
-        window.speechSynthesis.cancel();
-    }
+    stopWord();
 };
 
 export const stopCountdownAudio = () => {

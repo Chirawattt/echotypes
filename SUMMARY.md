@@ -131,7 +131,7 @@ A production-ready Next.js 15 + React 19 app for learning English vocabulary thr
 - `GameSessions` — every playthrough, for accurate cumulative stats
 - `GameScores` — personal bests per mode/style
 - `public_leaderboard` view — stable ranking projection (per mode/style)
-- RLS policies are permissive in schema.sql; ensure production-tight policies on your instance
+- Only the server (`service_role`) can reach the tables; run `database/lock-down.sql` last, or on any older database
 
 ## Tooling & quality
 
@@ -146,7 +146,7 @@ A production-ready Next.js 15 + React 19 app for learning English vocabulary thr
 
 ## Environment configuration
 
-- Supabase: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (server-only)
+- Supabase: `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` (server-only)
 - NextAuth: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `NEXTAUTH_SECRET`
 
 ## Notable design decisions

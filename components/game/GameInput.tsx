@@ -1,8 +1,8 @@
 "use client";
 
-import { motion, AnimatePresence } from 'framer-motion';
-import { forwardRef, useMemo } from 'react';
+import { forwardRef, useEffect, useMemo, useRef } from 'react';
 import { useDeviceDetection } from '@/hooks/useDeviceDetection';
+import { letterStates } from '@/lib/letters';
 
 interface GameInputProps {
     userInput: string;
@@ -12,97 +12,94 @@ interface GameInputProps {
     isCorrect: boolean;
     isTransitioning: boolean;
     isDisabled: boolean;
-    currentWordIndex: number;
+    /** Typing mode: the word to type over. */
+    target?: string;
+    /** Memory mode: the word while it is on show. */
+    flash?: string;
+    /** Goes up by one per wrong answer; each step shakes the word. */
+    mistakes: number;
 }
 
+const letterStyle = {
+    todo: '',
+    ok: 'text-lamp',
+    bad: 'text-brick underline decoration-4 underline-offset-4',
+};
+
+// The dark edge keeps it visible when smoke drifts behind
+const caret = 'absolute inset-x-[4%] bottom-[0.12em] h-[3px] bg-lamp outline-1 outline-night sm:h-1 sm:outline-2';
+
 const GameInput = forwardRef<HTMLInputElement, GameInputProps>(({
-    userInput,
-    onInputChange,
-    onSubmit,
-    isWrong,
-    isCorrect,
-    isTransitioning,
-    isDisabled,
-    currentWordIndex
+    userInput, onInputChange, onSubmit, isWrong, isCorrect, isTransitioning, isDisabled, target, flash, mistakes,
 }, ref) => {
     const { isMobile } = useDeviceDetection();
+    const form = useRef<HTMLFormElement>(null);
     // In E2E environments, allow programmatic typing even on mobile (disable readOnly)
     const isE2E = useMemo(() => {
         if (typeof window === 'undefined') return false;
-        // navigator.webdriver is true for automation; also support explicit flag
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         return (navigator as any).webdriver || (window as any).__PLAYWRIGHT_E2E__ === true;
     }, []);
 
+    // The answer box has no visible frame, so a stray click must not leave typing with nowhere to go.
+    useEffect(() => {
+        const refocus = () => {
+            if (document.activeElement === document.body) form.current?.querySelector('input')?.focus();
+        };
+        window.addEventListener('keydown', refocus);
+        return () => window.removeEventListener('keydown', refocus);
+    }, []);
+
+    // Animated in place: remounting to replay a CSS animation would drop focus mid-word.
+    const box = useRef<HTMLDivElement>(null);
+    useEffect(() => {
+        if (mistakes === 0 || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        box.current?.animate?.([0, -8, 0, 8, 0].map((x) => ({ transform: `translateX(${x}px)` })), { duration: 240, easing: 'steps(4)' });
+    }, [mistakes]);
+
+    const overlay = target ?? flash;
+    const length = Math.max(overlay?.length ?? 0, userInput.length, 7);
+
     return (
-        <form onSubmit={onSubmit} className="w-full max-w-6xl flex flex-col mt-2 items-center mb-5">
-            <motion.div
-                key={currentWordIndex}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.4 }}
-                className="w-full relative"
-            >
-                {/* Input Field */}
-                <div className="relative">
-                    <input
-                        ref={ref}
-                        type="text"
-                        value={userInput}
-                        onChange={onInputChange}
-                        placeholder="Type your answer here..."
-                        autoComplete="off"
-                        autoCapitalize="off"
-                        autoCorrect="off"
-                        disabled={isDisabled}
-                        readOnly={isMobile && !isE2E} // Prevent native keyboard on mobile, but allow E2E to type
-                        className={`w-full bg-transparent text-center text-3xl sm:text-4xl lg:text-5xl p-5 focus:outline-none transition-all duration-300 font-bold placeholder:text-white/30 border-b-3 mb-10 ${isWrong ? 'text-red-400 border-red-500' :
-                            isCorrect ? 'text-green-400 border-green-500' :
-                                'text-white border-white/30 focus:border-blue-400'
-                            } ${isTransitioning ? 'cursor-not-allowed opacity-50' : ''}`}
-                                            />
-
-                    {/* Visual Feedback Indicators */}
-                    <AnimatePresence>
-                        {isCorrect && (
-                            <motion.div
-                                initial={{ opacity: 0, scale: 0.5, y: 10 }}
-                                animate={{ opacity: 1, scale: 1, y: 0 }}
-                                exit={{ opacity: 0, scale: 0.5, y: -10 }}
-                                className="absolute -top-2 right-4 text-green-400 text-2xl sm:text-3xl"
-                            >
-                                ✓
-                            </motion.div>
-                        )}
-                        {isWrong && (
-                            <motion.div
-                                initial={{ opacity: 0, scale: 0.5, y: 10 }}
-                                animate={{ opacity: 1, scale: 1, y: 0 }}
-                                exit={{ opacity: 0, scale: 0.5, y: -10 }}
-                                className="absolute -top-2 right-4 text-red-400 text-2xl sm:text-3xl"
-                            >
-                                ✗
-                            </motion.div>
-                        )}
-                    </AnimatePresence>
-                </div>
-            </motion.div>
-
-            {/* Desktop Hint - Only show on Desktop */}
-            {!isMobile && (
-                <motion.div
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.5, delay: 0.6 }}
-                    className="mt-4 text-center"
-                >
-                    <p
-                        className="text-white/60 text-sm sm:text-base font-medium"
-                                            >
-                        💡 Press <kbd className="px-2 py-1 bg-white/10 rounded-md text-white/80 font-mono text-sm">Enter</kbd> to submit your answer
+        <form ref={form} onSubmit={onSubmit} className="w-full" style={{ '--n': length } as React.CSSProperties}>
+            <div ref={box} className="relative mx-auto flex max-w-full justify-center">
+                {target !== undefined && (
+                    <p className={`word ${isTransitioning ? 'invisible' : ''}`} aria-label={target}>
+                        {letterStates(target, userInput).map(({ char, state }, i) => (
+                            <span key={i} className={`relative ${letterStyle[state]}`}>
+                                {char}
+                                {i === userInput.length && <span className={`cursor-blink ${caret}`} />}
+                            </span>
+                        ))}
                     </p>
-                </motion.div>
-            )}
+                )}
+                {flash !== undefined && <p className="word text-lamp">{flash}</p>}
+                {overlay === undefined && (
+                    <p aria-hidden="true" className={`word ${isWrong ? 'text-brick' : isCorrect ? 'text-leaf' : 'text-lamp'}`}>
+                        {userInput.slice(0, -1)}
+                        {/* The cursor sits under the letter just typed, or alone before the first one */}
+                        <span className="relative inline-block min-w-[0.45em] whitespace-pre">
+                            {userInput.slice(-1) || '\u200b'}
+                            {!isWrong && !isCorrect && <span className={`${isDisabled ? 'opacity-30' : 'cursor-blink'} ${caret}`} />}
+                        </span>
+                    </p>
+                )}
+                <input
+                    ref={ref}
+                    type="text"
+                    value={userInput}
+                    onChange={onInputChange}
+                    placeholder="Type your answer here..."
+                    aria-label="พิมพ์คำตอบ"
+                    autoComplete="off"
+                    autoCapitalize="off"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    disabled={isDisabled}
+                    readOnly={isMobile && !isE2E} // Prevent native keyboard on mobile, but allow E2E to type
+                    className="absolute inset-0 w-full opacity-0" // the drawn word and cursor stand in for it
+                />
+            </div>
         </form>
     );
 });

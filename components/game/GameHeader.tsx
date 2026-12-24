@@ -1,119 +1,50 @@
-import { motion } from 'framer-motion';
-import { FaHeart, FaRegHeart } from 'react-icons/fa';
+import PixelIcon from '@/components/ui/PixelIcon';
 import { useGameStore } from '@/lib/stores/gameStore';
-import { mapLevelToDisplayName } from '@/lib/difficultyHelpers';
-import StreakDisplay from '@/components/game/StreakDisplay';
+import { liveWpm } from '@/lib/letters';
+import { LEVELS } from '@/lib/modes';
 
 interface GameHeaderProps {
-    modeId: string;
-    lives: number;
-    timeLeft: number;
-    score: number;
-    gameStyle: 'practice' | 'challenge';
-    totalWordsPlayed?: number; // เพิ่มสำหรับติดตามจำนวนคำที่เล่นไปแล้วจริงๆ
+  modeId: string;
+  lives: number;
+  score: number;
+  /** Seconds left, or null when the run has no clock. */
+  timeLeft: number | null;
 }
 
-export default function GameHeader({
-    modeId,
-    lives,
-    timeLeft,
-    score,
-    gameStyle,
-    totalWordsPlayed = 0 // ค่า default เป็น 0
-}: GameHeaderProps) {
-    // ดึง DDA state จาก gameStore
-    const { currentDifficultyLevel } = useGameStore();
+const number = 'mr-1.5 font-pixel text-3xl leading-none text-lamp tabular-nums';
 
-    const renderLives = () => (
-        <div className="flex items-center justify-end space-x-1 text-xl sm:text-2xl ">
-            {[...Array(3)].map((_, i) => (
-                <motion.div
-                    key={i}
-                    initial={{ scale: 1 }}
-                    animate={{
-                        scale: i < lives ? 1 : 0.8,
-                        opacity: i < lives ? 1 : 0.5
-                    }}
-                    transition={{ duration: 0.3 }}
-                    whileHover={{ scale: 1.2 }}
-                >
-                    {i < lives ? (
-                        <FaHeart className="text-red-500 drop-shadow-lg" />
-                    ) : (
-                        <FaRegHeart className="text-red-500/50" />
-                    )}
-                </motion.div>
-            ))}
-        </div>
-    );
+export default function GameHeader({ modeId, lives, score, timeLeft }: GameHeaderProps) {
+  const { currentDifficultyLevel, streakCount, startTime } = useGameStore();
+  const current = Math.max(1, Math.min(6, currentDifficultyLevel)) - 1;
 
-    return (
-        <div className="flex flex-col items-center w-full shrink-0 relative z-10 max-w-6xl mx-auto mt-10">
-            {/* Game Info Section - Words Played, Streak Display, Lives Remaining */}
-            <section className="w-full flex justify-between items-center p-6 sm:p-8" style={{ fontFamily: "'Playpen Sans Thai', sans-serif" }}>
-                {/* Word Count and Difficulty Level */}
-                <motion.div
-                    initial={{ opacity: 0, x: -20 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ duration: 0.5 }}
-                    className="text-left flex-1"
-                >
-                    <p className="text-sm sm:text-base lg:text-lg font-bold">Words Played: {totalWordsPlayed}</p>
-                    <p className="text-xs sm:text-sm uppercase text-blue-300 font-medium">
-                        {`Level ${mapLevelToDisplayName(currentDifficultyLevel)}`}
-                    </p>
-                </motion.div>
+  return (
+    <section className="flex w-full items-center justify-between gap-4 px-4 py-2 font-medium sm:px-8">
+      <div className="flex items-center font-pixel text-2xl leading-none">
+        <span className="sr-only">Level {LEVELS[current]}</span>
+        {LEVELS.map((level, i) => (
+          <span key={level} aria-hidden="true" className={`items-center ${i === current ? 'flex' : 'hidden md:flex'}`}>
+            {i > 0 && <span className="mx-2 hidden h-1 w-6 bg-paper/50 md:block" />}
+            <span className={i === current ? 'bg-lamp px-2 py-0.5 text-night' : ''}>{level}</span>
+          </span>
+        ))}
+      </div>
 
-                {/* Streak Display - Center */}
-                <motion.div
-                    initial={{ opacity: 0, y: -10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.5, delay: 0.2 }}
-                    className="flex-1 flex justify-center"
-                >
-                    <StreakDisplay className="scale-75 sm:scale-90" />
-                </motion.div>
-
-                {/* Lives Remaining */}
-                <motion.div
-                    initial={{ opacity: 0, x: 20 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ duration: 0.5 }}
-                    className="text-right flex flex-1 flex-col justify-end"
-                >
-                    {modeId !== 'typing' ? (
-                        <motion.div
-                            animate={{ scale: lives <= 1 ? [1, 1.1, 1] : 1 }}
-                            transition={{ duration: 0.5, repeat: lives <= 1 ? Infinity : 0 }}
-                        >
-                            {renderLives()}
-                        </motion.div>
-                    ) : gameStyle === 'practice' ? (
-                        <motion.div
-                            className={`text-2xl sm:text-3xl font-bold ${timeLeft <= 10 ? 'text-red-400' : 'text-amber-400'}`}
-                            animate={{ scale: timeLeft <= 10 ? [1, 1.1, 1] : 1 }}
-                            transition={{ duration: 0.5, repeat: timeLeft <= 10 ? Infinity : 0 }}
-                        >
-                            {timeLeft}s
-                        </motion.div>
-                    ) : (
-                        // For Typing Challenge Mode, show score instead of timer/lives
-                        <motion.div className="text-right">
-                            <p className="text-2xl sm:text-3xl font-bold text-green-400">
-                                {score}
-                            </p>
-                            <p className="text-xs sm:text-sm text-neutral-400 mt-1">
-                                WPM
-                            </p>
-                        </motion.div>
-                    )}
-                    {gameStyle === 'practice' && (
-                        <p className="text-xl mt-1 font-medium">
-                            {score} words
-                        </p>
-                    )}
-                </motion.div>
-            </section>
-        </div>
-    );
+      <div className="flex items-center gap-4 sm:gap-6">
+        <span><b className={`${number} font-normal`}>{streakCount}</b>ติดกัน</span>
+        {modeId === 'typing' ? (
+          <>
+            {timeLeft !== null && (
+              <span><b className={`${number} font-normal ${timeLeft <= 10 ? '!text-brick' : ''}`}>{timeLeft}</b>วินาที</span>
+            )}
+            {/* The page re-renders every second while a run is on, which is what keeps this current. */}
+            <span><b className={`${number} font-normal`}>{liveWpm(score, startTime, Date.now())}</b>WPM</span>
+          </>
+        ) : (
+          <span role="img" aria-label={`เหลือหัวใจ ${lives} จาก 3`} className="flex gap-1 text-brick">
+            {[0, 1, 2].map((i) => <PixelIcon key={i} name={i < lives ? 'heart' : 'heartEmpty'} />)}
+          </span>
+        )}
+      </div>
+    </section>
+  );
 }

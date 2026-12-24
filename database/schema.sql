@@ -59,27 +59,9 @@ CREATE TRIGGER update_gamescores_updated_at
 ALTER TABLE "Users" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "GameScores" ENABLE ROW LEVEL SECURITY;
 
--- RLS policies for Users
-CREATE POLICY "Public read access to Users" ON "Users"
-    FOR SELECT USING (true);
+-- No policies on purpose: only the server (service_role) may read or write player data.
 
-CREATE POLICY "Users can insert own profile" ON "Users"
-    FOR INSERT WITH CHECK (true);
-
-CREATE POLICY "Users can update own profile" ON "Users"
-    FOR UPDATE USING (true);
-
--- RLS policies for GameScores
-CREATE POLICY "Users can view own scores" ON "GameScores"
-    FOR SELECT USING (true);
-
-CREATE POLICY "Users can insert own scores" ON "GameScores"
-    FOR INSERT WITH CHECK (true);
-
-CREATE POLICY "Users can update own scores" ON "GameScores"
-    FOR UPDATE USING (true);
-
--- Create leaderboard view for public access
+-- Create leaderboard view
 CREATE OR REPLACE VIEW public_leaderboard AS
 SELECT 
     u.name as player_name,
@@ -98,9 +80,6 @@ FROM "GameScores" gs
 JOIN "Users" u ON u.id = gs.user_id
 WHERE u.name IS NOT NULL
 ORDER BY gs.game_mode, gs.game_style, gs.score DESC;
-
--- Grant access to the leaderboard view
-GRANT SELECT ON public_leaderboard TO anon, authenticated;
 
 -- Create GameSessions table for individual game session tracking
 CREATE TABLE IF NOT EXISTS "GameSessions" (
@@ -129,13 +108,6 @@ CREATE INDEX IF NOT EXISTS idx_gamesessions_score ON "GameSessions"(score DESC);
 -- Enable RLS for GameSessions
 ALTER TABLE "GameSessions" ENABLE ROW LEVEL SECURITY;
 
--- RLS policies for GameSessions
-CREATE POLICY "Users can view own sessions" ON "GameSessions"
-    FOR SELECT USING (true);
-
-CREATE POLICY "Users can insert own sessions" ON "GameSessions"
-    FOR INSERT WITH CHECK (true);
-
 -- Create view for session statistics
 CREATE OR REPLACE VIEW user_session_stats AS
 SELECT 
@@ -159,6 +131,3 @@ SELECT
     MAX(played_at) as last_played
 FROM "GameSessions"
 GROUP BY user_id, game_mode, game_style;
-
--- Grant access to session stats view
-GRANT SELECT ON user_session_stats TO anon, authenticated;

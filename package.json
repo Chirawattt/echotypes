@@ -3,9 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev --turbopack",
+    "dev": "next dev --turbopack -p 3010",
     "build": "next build",
-    "start": "next start",
+    "start": "next start -p 3010",
     "lint": "next lint",
     "test": "jest",
     "test:watch": "jest --watch",
@@ -15,26 +15,17 @@
     "test:all": "npm run test && npm run test:e2e"
   },
   "dependencies": {
-    "@auth/prisma-adapter": "^2.10.0",
-    "@auth/supabase-adapter": "^1.10.0",
-    "@radix-ui/react-slot": "^1.2.3",
     "@supabase/supabase-js": "^2.52.0",
-    "class-variance-authority": "^0.7.1",
-    "clsx": "^2.1.1",
-    "framer-motion": "^12.15.0",
-    "lucide-react": "^0.511.0",
-    "next": "15.3.3",
-    "next-auth": "^4.24.11",
+    "next": "^15.5.31",
+    "next-auth": "^4.24.15",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
-    "react-icons": "^5.5.0",
-    "react-simple-keyboard": "^3.8.96",
-    "tailwind-merge": "^3.3.0",
+    "three": "^0.188.0",
     "zustand": "^5.0.6"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3",
-    "@playwright/test": "^1.54.1",
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/postcss": "^4",
     "@testing-library/jest-dom": "^6.6.3",
     "@testing-library/react": "^16.3.0",
@@ -43,14 +34,22 @@
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@types/three": "^0.188.0",
     "eslint": "^9",
-    "eslint-config-next": "15.3.3",
-    "jest": "^30.0.5",
-    "jest-environment-jsdom": "^30.0.5",
+    "eslint-config-next": "^15.5.31",
+    "jest": "^30.5.2",
+    "jest-environment-jsdom": "^30.5.2",
     "msw": "^2.10.4",
     "tailwindcss": "^4",
-    "tw-animate-css": "^1.3.2",
     "typescript": "^5",
     "whatwg-fetch": "^3.6.20"
+  },
+  "overrides": {
+    "postcss": "^8.5.35",
+    "parse5": "^8.1.1",
+    "glob": "^15.0.10",
+    "test-exclude": {
+      "minimatch": "^11.0.22"
+    }
   }
 }

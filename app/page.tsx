@@ -1,10 +1,12 @@
 "use client";
 
-import { FaPlay, FaUser, FaTrophy } from "react-icons/fa";
-import { motion } from "framer-motion";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useEffect, useState, useCallback } from "react";
+import SettingsMenu from "@/components/SettingsMenu";
+import TypingTitle from "@/components/TypingTitle";
+import PixelIcon from "@/components/ui/PixelIcon";
 import WelcomeBackToast from "@/components/ui/WelcomeBackToast";
 import { Suspense } from "react";
 
@@ -73,227 +75,51 @@ function HomeContent() {
     }
   }, [session, status, hasShownWelcome, searchParams]);
 
-  const handleStartGame = () => {
-    router.push("/play");
-  };
-
-  const handleViewProfile = () => {
-    router.push("/profile");
-  };
-
-  const handleViewLeaderboard = () => {
-    router.push("/leaderboard");
-  };
-
-  const handleCloseWelcomeToast = () => {
-    setShowWelcomeToast(false);
-  };
+  const handleCloseWelcomeToast = useCallback(() => setShowWelcomeToast(false), []);
 
   // Show loading only while checking registration for authenticated users or redirecting
-  if ((status === "authenticated" && userRegistered === null) || isRedirecting) {
-    return (
-      <div className="min-h-screen flex bg-gradient-to-br from-gray-900 via-black to-gray-900 items-center justify-center">
-        <div className="text-center">
-          <div className="w-12 h-12 border-4 border-white border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-          <p
-            className="text-white text-lg"
-          >
-            Loading...
-          </p>
-        </div>
-      </div>
-    );
-  }
+  if ((status === "authenticated" && userRegistered === null) || isRedirecting) return <Loading />;
+
+  const navLink = "flex min-h-11 items-center whitespace-nowrap gap-2 font-medium hover:text-lamp";
 
   return (
-  <main id="page-main" className="flex flex-col min-h-screen bg-gradient-to-br from-gray-900 via-black to-gray-900 text-white overflow-hidden relative">
-      {/* Welcome Back Toast */}
-      <WelcomeBackToast
-        show={showWelcomeToast}
-        userName={session?.user?.name || undefined}
-        onClose={handleCloseWelcomeToast}
-      />
+    <main id="page-main" className="flex min-h-dvh flex-col px-4 sm:px-10">
+      <WelcomeBackToast show={showWelcomeToast} userName={session?.user?.name || undefined} onClose={handleCloseWelcomeToast} />
 
-      {/* Animated Background Elements */}
-      <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <motion.div
-          animate={{
-            rotate: 360,
-            scale: [1, 1.1, 1],
-          }}
-          transition={{
-            duration: 20,
-            repeat: Infinity,
-            ease: "linear",
-          }}
-          className="absolute -top-20 -right-20 w-60 h-60 bg-gradient-to-br from-emerald-500/10 to-blue-500/10 rounded-full blur-xl"
-        />
-        <motion.div
-          animate={{
-            rotate: -360,
-            scale: [1.1, 1, 1.1],
-          }}
-          transition={{
-            duration: 25,
-            repeat: Infinity,
-            ease: "linear",
-          }}
-          className="absolute -bottom-20 -left-20 w-80 h-80 bg-gradient-to-br from-purple-500/10 to-pink-500/10 rounded-full blur-xl"
-        />
+      <nav className="flex h-16 items-center justify-end gap-2 min-[360px]:gap-3 sm:gap-8">
+        <Link href="/leaderboard" data-testid="home-leaderboard" className={navLink}>
+          <PixelIcon name="trophy" className="size-5" />อันดับ
+        </Link>
+        <Link href="/profile" data-testid="home-profile" className={navLink}>
+          <PixelIcon name="user" className="size-5" />โปรไฟล์
+        </Link>
+        {!session && <Link href="/auth/signin" className={navLink}>เข้าสู่ระบบ</Link>}
+        <SettingsMenu className="-mr-2.5" />
+      </nav>
+
+      {/* Centred in the sky above the train */}
+      <div className="flex flex-1 flex-col items-center justify-center pb-[40vh] text-center">
+        <TypingTitle className="font-pixel text-[clamp(4.75rem,min(15vw,24vh),12rem)] leading-[0.8]" />
+        <p className="halo mt-6 text-xl font-semibold sm:text-2xl">เกมฝึกคำศัพท์ภาษาอังกฤษ</p>
+        <button onClick={() => router.push("/play")} data-testid="start-play" aria-label="เริ่มเล่น" title="เริ่มเล่น" className="btn btn-go mt-6 min-h-18 px-9">
+          <PixelIcon name="play" className="size-9" />
+        </button>
       </div>
+    </main>
+  );
+}
 
-      {/* Main Content - Centered and Spacious */}
-      <div className="flex-grow flex flex-col items-center justify-center px-4 relative z-10">
-        {/* Hero Section - More Space */}
-        <motion.div
-          initial={{ opacity: 0, y: -50 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8 }}
-          className="text-center mb-20"
-        >
-          <motion.h1
-            className="text-8xl sm:text-9xl lg:text-[8rem] font-bold bg-gradient-to-r from-emerald-400 via-blue-400 to-purple-400 bg-clip-text text-transparent py-10"
-            animate={{
-              backgroundPosition: ["0% 50%", "100% 50%", "0% 50%"],
-            }}
-            transition={{ duration: 3, repeat: Infinity }}
-          >
-            EchoTypes
-          </motion.h1>
-
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.5, duration: 0.8 }}
-            className="space-y-4"
-          >
-            <p
-              className="text-3xl sm:text-4xl text-slate-300 font-medium"
-            >
-              เกมฝึกคำศัพท์ภาษาอังกฤษ
-            </p>
-            <p
-              className="text-xl text-slate-400 max-w-xl mx-auto"
-            >
-              Learn English vocabulary through interactive games
-            </p>
-          </motion.div>
-        </motion.div>
-
-        {/* Action Buttons - Simplified */}
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, delay: 1 }}
-          className="flex flex-col gap-6 items-center mb-16 "
-        >
-          <div className="flex gap-4">
-            {/* Profile Button - Smaller, Secondary */}
-            <motion.button
-              onClick={handleViewProfile}
-              className="bg-white/5 backdrop-blur-md hover:bg-white/10 text-white font-semibold py-4 px-8 rounded-2xl text-lg border border-white/15 hover:border-white/25 transition-all duration-300 flex items-center gap-3"
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
-                data-testid="home-profile"
-            >
-              <FaUser className="text-lg" />
-              <span>โปรไฟล์</span>
-            </motion.button>
-
-            {/* Leaderboard Button - Secondary */}
-            <motion.button
-              onClick={handleViewLeaderboard}
-              className="bg-gradient-to-r from-yellow-500/10 to-orange-500/10 backdrop-blur-md hover:bg-gradient-to-r hover:from-yellow-500/20 hover:to-orange-500/20 text-white font-semibold py-4 px-8 rounded-2xl text-lg border border-yellow-400/20 hover:border-yellow-400/40 transition-all duration-300 flex items-center gap-3"
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
-                data-testid="home-leaderboard"
-            >
-              <FaTrophy className="text-lg text-yellow-400" />
-              <span>อันดับ</span>
-            </motion.button>
-          </div>
-
-          {/* Main Play Button - Bigger and More Prominent */}
-          <motion.button
-            onClick={handleStartGame}
-            className="group relative"
-            data-testid="start-play"
-            whileHover={{ scale: 1.05 }}
-            whileTap={{ scale: 0.95 }}
-          >
-            <div className="absolute inset-0 bg-gradient-to-r from-emerald-500 to-green-500 rounded-3xl blur-xl opacity-50 group-hover:opacity-75 transition-opacity duration-300" />
-            <div className="relative bg-gradient-to-r from-emerald-600 to-green-600 hover:from-emerald-500 hover:to-green-500 text-white font-bold py-6 px-16 rounded-3xl text-2xl backdrop-blur-sm border border-emerald-400/30 transition-all duration-300 shadow-lg flex items-center gap-4">
-              <FaPlay className="text-xl" />
-              <span>
-                เริ่มเล่น
-              </span>
-            </div>
-          </motion.button>
-        </motion.div>
-
-        {/* Welcome Message for signed-in users */}
-        {session?.user?.name && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 1.5, duration: 0.8 }}
-            className="text-center"
-          >
-            <p
-              className="text-lg text-slate-400"
-            >
-              Welcome back,{" "}
-              <span className="font-semibold text-emerald-400">
-                {session.user.name}
-              </span>
-            </p>
-          </motion.div>
-        )}
-        {/* Guest hint for anonymous players */}
-    {!session && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 1.5, duration: 0.8 }}
-      className="text-center"
-      data-testid="guest-hint"
-          >
-            <p className="text-sm text-slate-500">
-              Playing as Guest — progress isn’t saved. Sign in to track scores.
-            </p>
-          </motion.div>
-        )}
-      </div>
-
-      {/* Simple Footer - Minimal Info */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 2, duration: 0.8 }}
-        className="text-center pb-12 relative z-10"
-      >
-        <p
-          className="text-sm text-slate-500"
-        >
-          Three learning modes • Dynamic Difficulty Adjustment
-        </p>
-      </motion.div>
+function Loading() {
+  return (
+    <main id="page-main" className="flex min-h-dvh items-start justify-center pt-[30vh]">
+      <p className="text-xl">Loading...</p>
     </main>
   );
 }
 
 export default function Home() {
   return (
-    <Suspense fallback={
-      <div className="min-h-screen flex bg-gradient-to-br from-gray-900 via-black to-gray-900 items-center justify-center">
-        <div className="text-center">
-          <div className="w-12 h-12 border-4 border-white border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-          <p className="text-white text-lg">
-            Loading...
-          </p>
-        </div>
-      </div>
-    }>
+    <Suspense fallback={<Loading />}>
       <HomeContent />
     </Suspense>
   );

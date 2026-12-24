@@ -240,7 +240,7 @@ npx playwright test --headed
 npx playwright test auth.spec.ts --debug
 
 # Generate test code
-npx playwright codegen localhost:3000
+npx playwright codegen localhost:3010
 ```
 
 ## Continuous Integration

@@ -34,7 +34,7 @@ cp .env.example .env.local
 npm run dev
 ```
 
-Visit `http://localhost:3000` to start learning!
+Visit `http://localhost:3010` to start learning!
 
 ## 📚 Documentation
 

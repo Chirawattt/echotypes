@@ -1,3 +1,4 @@
+import { trackTimeout } from '@/lib/cleanup';
 import { useCallback } from 'react';
 import { useGameStore } from '@/lib/stores/gameStore';
 
@@ -97,7 +98,8 @@ export function useGameEvents({
         if (modeId === 'typing') {
             
             if (isAnswerCorrect) {
-                playSound(correctAudioRef);
+                // The level-up sound follows at once, so it plays alone
+                if (!ddaResult.levelChanged) playSound(correctAudioRef);
                 setScore((prev) => prev + 1);
                 setIsCorrect(true);
                 incrementStreak();
@@ -166,6 +168,7 @@ export function useGameEvents({
             setScore((prev) => prev + 1);
             setIsCorrect(true);
             incrementStreak();
+            if (words[currentWordIndex]?.isRetry) setLives((prev) => Math.min(prev + 1, 3));
         } else {
             playSound(incorrectAudioRef);
             setLives((prev) => prev - 1);
@@ -174,9 +177,10 @@ export function useGameEvents({
             resetStreak();
         }
 
-        setTimeout(() => {
+        trackTimeout(() => {
             const newLives = isAnswerCorrect ? lives : lives - 1;
-            const isLastWord = currentWordIndex === words.length - 1;
+            // A level change has already dealt new words
+            const isLastWord = currentWordIndex === words.length - 1 && !ddaResult.levelChanged;
 
             if (newLives <= 0) {
                 // Only play completed sound for typing mode

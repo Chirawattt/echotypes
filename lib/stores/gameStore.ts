@@ -4,7 +4,8 @@ import { ScoreCalculation } from '@/lib/scoring';
 import { ddaConfig } from '@/lib/ddaConfig';
 import { clearC2WordHistory } from '@/lib/ddaWords';
 
-export type GameStatus = 'loading' | 'countdown' | 'playing' | 'gameOver';
+// levelUp is a rest at the new station; it leads into another countdown
+export type GameStatus = 'loading' | 'countdown' | 'playing' | 'levelUp' | 'gameOver';
 
 // DDA Types
 export interface DdaState {
@@ -22,6 +23,7 @@ export interface DdaActions {
 export interface IncorrectWord {
     correct: string;
     incorrect: string;
+    meaning?: string;
 }
 
 // Mode-specific statistics
@@ -64,9 +66,12 @@ interface GameState {
 
     // Game data
     incorrectWords: IncorrectWord[];
+    missedQueue: { word: Word; dueIn: number }[]; // Missed words waiting to come back, dueIn counts words
+    startLevel: number; // Difficulty level (1-6) a run begins at
 
     // Streak system (current session)
     streakCount: number;
+    correctCount: number; // Correct answers this run; `score` differs in typing mode, where a mistake takes one off
     bestStreak: number;
 
     // Mode-specific statistics (persistent)
@@ -89,6 +94,7 @@ interface GameState {
     setStatus: (status: GameStatus) => void;
     setCountdown: (countdown: number) => void;
     setWords: (words: Word[]) => void;
+    setStartLevel: (level: number) => void;
     setCurrentWordIndex: (index: number) => void;
     setUserInput: (input: string) => void;
     setScore: (score: number | ((prev: number) => number)) => void;
@@ -161,7 +167,9 @@ export const useGameStore = create<GameState>((set, get) => ({
     isWordVisible: false,
     promptText: '',
     incorrectWords: [],
+    missedQueue: [],
     streakCount: 0,
+    correctCount: 0,
     bestStreak: 0,
     
     // Mode-specific statistics with initial values
@@ -196,6 +204,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     lastScoreCalculation: null,
     lastScoreChange: 0,
     // DDA Initial state
+    startLevel: ddaConfig.INITIAL_DIFFICULTY_LEVEL,
     currentDifficultyLevel: ddaConfig.INITIAL_DIFFICULTY_LEVEL,
     performanceScore: 0,
 
@@ -203,6 +212,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     setStatus: (status) => set({ status }),
     setCountdown: (countdown) => set({ countdown }),
     setWords: (words) => set({ words }),
+    setStartLevel: (startLevel) => set({ startLevel }),
     setCurrentWordIndex: (index) => set({ currentWordIndex: index }),
     setUserInput: (input) => set({ userInput: input }),
     setScore: (score) => set((state) => ({
@@ -237,6 +247,7 @@ export const useGameStore = create<GameState>((set, get) => ({
         const newStreak = state.streakCount + 1;
         return {
             streakCount: newStreak,
+            correctCount: state.correctCount + 1,
             bestStreak: Math.max(state.bestStreak, newStreak)
         };
     }),
@@ -308,17 +319,27 @@ export const useGameStore = create<GameState>((set, get) => ({
 
         return { levelChanged, newDifficultyLevel };
     },
-    resetDdaState: () => set({
-        currentDifficultyLevel: ddaConfig.INITIAL_DIFFICULTY_LEVEL,
+    resetDdaState: () => set((state) => ({
+        currentDifficultyLevel: state.startLevel,
         performanceScore: 0,
-    }),
+    })),
     setCurrentDifficultyLevel: (level) => set({ currentDifficultyLevel: level }),
     setPerformanceScore: (score) => set({ performanceScore: score }),
 
     // Complex actions
-    incrementWordIndex: () => set((state) => ({
-        currentWordIndex: state.currentWordIndex + 1
-    })),
+    // Moves on, slipping in a missed word when its turn has come
+    incrementWordIndex: () => set((state) => {
+        const next = state.currentWordIndex + 1;
+        const queue = state.missedQueue.map((missed) => ({ ...missed, dueIn: missed.dueIn - 1 }));
+        const due = queue.findIndex((missed) => missed.dueIn <= 0);
+        if (due < 0) return { currentWordIndex: next, missedQueue: queue };
+        const [{ word }] = queue.splice(due, 1);
+        return {
+            currentWordIndex: next,
+            missedQueue: queue,
+            words: [...state.words.slice(0, next), { ...word, isRetry: true }, ...state.words.slice(next)],
+        };
+    }),
 
     decrementTimeLeft: () => {
         const state = get();
@@ -327,9 +348,17 @@ export const useGameStore = create<GameState>((set, get) => ({
         return newTimeLeft;
     },
 
-    addIncorrectWord: (word: IncorrectWord) => set((state) => ({
-        incorrectWords: [...state.incorrectWords, word]
-    })),
+    // A missed word comes back 3 to 5 words later, once
+    addIncorrectWord: (entry: IncorrectWord) => set((state) => {
+        const word = state.words[state.currentWordIndex];
+        const isCurrent = word?.word === entry.correct;
+        return {
+            incorrectWords: [...state.incorrectWords, isCurrent ? { ...entry, meaning: word.meaning } : entry],
+            missedQueue: isCurrent && !word.isRetry
+                ? [...state.missedQueue, { word, dueIn: 3 + Math.floor(Math.random() * 3) }]
+                : state.missedQueue,
+        };
+    }),
 
     resetGame: () => {
         return set({
@@ -350,13 +379,15 @@ export const useGameStore = create<GameState>((set, get) => ({
         isWordVisible: false,
         promptText: '',
         incorrectWords: [],
+        missedQueue: [],
         streakCount: 0,
+        correctCount: 0,
         bestStreak: 0,
         totalChallengeScore: 0,
         lastScoreCalculation: null,
         lastScoreChange: 0,
         // Reset DDA state
-        currentDifficultyLevel: ddaConfig.INITIAL_DIFFICULTY_LEVEL,
+        currentDifficultyLevel: get().startLevel,
         performanceScore: 0,
         // Note: bestStreak is preserved across game resets
         });
@@ -382,13 +413,15 @@ export const useGameStore = create<GameState>((set, get) => ({
         isWordVisible: false,
         promptText: '',
         incorrectWords: [],
+        missedQueue: [],
         streakCount: 0,
+        correctCount: 0,
         bestStreak: 0, // Reset best streak for new game
         totalChallengeScore: 0,
         lastScoreCalculation: null,
         lastScoreChange: 0,
         // Reset DDA state
-        currentDifficultyLevel: ddaConfig.INITIAL_DIFFICULTY_LEVEL,
+        currentDifficultyLevel: get().startLevel,
         performanceScore: 0,
         });
     },
@@ -435,12 +468,15 @@ export const useGameStore = create<GameState>((set, get) => ({
             isWordVisible: false,
             promptText: '',
             incorrectWords: [],
+            missedQueue: [],
             streakCount: 0,
+            correctCount: 0,
             bestStreak: 0,
             totalChallengeScore: 0,
             lastScoreCalculation: null,
             lastScoreChange: 0,
             // Reset DDA state
+            startLevel: ddaConfig.INITIAL_DIFFICULTY_LEVEL,
             currentDifficultyLevel: ddaConfig.INITIAL_DIFFICULTY_LEVEL,
             performanceScore: 0,
         });

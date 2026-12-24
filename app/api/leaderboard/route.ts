@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getLeaderboard } from '@/lib/database';
+import { getLeaderboard } from '@/lib/leaderboard';
 
 export async function GET(req: NextRequest) {
   try {

@@ -1,0 +1,9 @@
+train-tunnel.ogg, train-tunnel.mp3 (in use)
+  "Train Tunnel" by rapidpunches, CC BY-SA 4.0, unmodified
+  https://opengameart.org/content/train-tunnel
+  https://creativecommons.org/licenses/by-sa/4.0/
+
+relaxing-chiptune.mp3 (kept for later, not played yet)
+  "Relaxing Chiptune Music" by migfus20, CC BY 4.0, unmodified
+  https://opengameart.org/content/relaxing-chiptune-music-0
+  https://creativecommons.org/licenses/by/4.0/

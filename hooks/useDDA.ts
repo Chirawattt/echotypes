@@ -1,4 +1,5 @@
-import { useRef, useCallback } from 'react';
+import { trackTimeout } from '@/lib/cleanup';
+import { useCallback } from 'react';
 import { useGameStore } from '@/lib/stores/gameStore';
 import { getDdaGameSessionWords } from '@/lib/ddaWords';
 import { ddaConfig } from '@/lib/ddaConfig';
@@ -14,11 +15,10 @@ export function useDDA({ modeId }: { modeId: string }) {
         setIsTransitioning // Add this to control main transition state
     } = useGameStore();
 
-    const initDifficultyLevelRef = useRef(ddaConfig.INITIAL_DIFFICULTY_LEVEL);
-
     // Handle DDA performance update with clean transition
     const handleDdaUpdate = useCallback((isCorrect: boolean) => {
         const result = updatePerformance(isCorrect);
+        const levelledUp = result.newDifficultyLevel > currentDifficultyLevel;
 
         if (result.levelChanged) {
             // Validate the new difficulty level is within bounds
@@ -32,7 +32,9 @@ export function useDDA({ modeId }: { modeId: string }) {
             setIsTransitioning(true);
 
             // Clean transition - complete word replacement
-            setTimeout(() => {
+            trackTimeout(() => {
+                // Before the words change, so the first new word is not spoken during the rest
+                if (levelledUp && useGameStore.getState().status === 'playing') useGameStore.getState().setStatus('levelUp');
                 try {
                     // Get fresh words for the new difficulty level
                     const newLevelWords = getDdaGameSessionWords(result.newDifficultyLevel);
@@ -62,11 +64,11 @@ export function useDDA({ modeId }: { modeId: string }) {
                     // Always ensure we exit transition state even on error
                     setIsTransitioning(false);
                 }
-            }, 100); // Minimal delay for batched updates
+            }, modeId === 'typing' ? 100 : 1200); // Echo and Memory show the answer for 1.2 seconds first
         }
 
         return result;
-    }, [modeId, updatePerformance, setWords, setCurrentWordIndex, setIsTransitioning]);
+    }, [modeId, currentDifficultyLevel, updatePerformance, setWords, setCurrentWordIndex, setIsTransitioning]);
 
     // Set difficulty level manually (for external control)
     const setDifficultyLevel = useCallback(() => {
@@ -82,9 +84,6 @@ export function useDDA({ modeId }: { modeId: string }) {
         // State
         currentDifficultyLevel,
         performanceScore,
-
-        // Refs
-        initDifficultyLevelRef,
 
         // Functions
         handleDdaUpdate,

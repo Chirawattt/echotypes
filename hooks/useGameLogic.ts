@@ -1,3 +1,4 @@
+import { trackTimeout } from '@/lib/cleanup';
 import { useRef, useCallback, useEffect, useState } from 'react';
 import { useGameStore } from '@/lib/stores/gameStore';
 import { getGameSessionWords } from '@/lib/words-new';
@@ -22,6 +23,7 @@ interface UseGameLogicProps {
     modeId: string;
     gameStyle: 'practice' | 'challenge';
     selectedTime?: number | null;
+    startLevel?: number;
 }
 
 interface ScoreRecord {
@@ -30,7 +32,7 @@ interface ScoreRecord {
     wpm?: number;
 }
 
-export function useGameLogic({ modeId, gameStyle, selectedTime }: UseGameLogicProps) {
+export function useGameLogic({ modeId, gameStyle, selectedTime, startLevel = ddaConfig.INITIAL_DIFFICULTY_LEVEL }: UseGameLogicProps) {
     const { data: session } = useSession();
     
     // Extract user ID for dependency array safety - use safer type assertion
@@ -46,7 +48,7 @@ export function useGameLogic({ modeId, gameStyle, selectedTime }: UseGameLogicPr
         totalChallengeScore, lastScoreCalculation, incorrectWords, timeSpent,
 
         // Actions
-        setStatus, setCountdown, setWords, setCurrentWordIndex, setUserInput,
+        setStatus, setCountdown, setWords, setStartLevel, setCurrentWordIndex, setUserInput,
         setScore, setLives, setIsWrong, setIsCorrect, setIsTransitioning,
         setStartTime, setTimeSpent, setCurrentTime, setHighScore,
         setWpm, setIsWordVisible, setPromptText, setTimeLeft,
@@ -142,11 +144,12 @@ export function useGameLogic({ modeId, gameStyle, selectedTime }: UseGameLogicPr
         audio.playSound(audio.incorrectAudioRef, 0.8);
 
         // Update DDA Performance for incorrect answer
-        dda.handleDdaUpdate(false);
+        const ddaResult = dda.handleDdaUpdate(false);
 
-        setTimeout(() => {
+        trackTimeout(() => {
             const newLives = lives - 1;
-            const isLastWord = currentWordIndex === words.length - 1;
+            // A level change has already dealt new words
+            const isLastWord = currentWordIndex === words.length - 1 && !ddaResult.levelChanged;
 
             if (newLives <= 0) {
                 // Only play completed sound for non-echo modes
@@ -227,7 +230,7 @@ export function useGameLogic({ modeId, gameStyle, selectedTime }: UseGameLogicPr
             
             // Reset DDA state first, then get words from cache
             dda.resetDdaState();
-            const sessionWords = getDdaGameSessionWords(ddaConfig.INITIAL_DIFFICULTY_LEVEL);
+            const sessionWords = getDdaGameSessionWords(startLevel);
             
             if (!Array.isArray(sessionWords) || sessionWords.length === 0) {
                 console.error(`❌ No words available for restart`);
@@ -235,7 +238,7 @@ export function useGameLogic({ modeId, gameStyle, selectedTime }: UseGameLogicPr
             }
             
             // Add loading delay for restart too
-            setTimeout(() => {
+            trackTimeout(() => {
                 setWords(sessionWords);
                 setStatus('countdown'); // Manually set to countdown since we already called resetGame
             }, 600); // Shorter delay for restart
@@ -257,7 +260,7 @@ export function useGameLogic({ modeId, gameStyle, selectedTime }: UseGameLogicPr
         if (modeId === 'typing' && gameStyle === 'challenge') {
             nitroEnergy.resetEnergy();
         }
-    }, [gameStyle, modeId, selectedTime, resetGame, setWords, setTimeLeft, dda, scoreUtils, nitroEnergy, resetChallengeScore, resetStreak, setScore, setStatus]);
+    }, [gameStyle, modeId, selectedTime, startLevel, resetGame, setWords, setTimeLeft, dda, scoreUtils, nitroEnergy, resetChallengeScore, resetStreak, setScore, setStatus]);
 
     // Form submit wrapper
     const handleFormSubmit = useCallback((e: React.FormEvent) => {
@@ -325,6 +328,7 @@ export function useGameLogic({ modeId, gameStyle, selectedTime }: UseGameLogicPr
         }
         
         // Force reset critical game state values to prevent contamination
+        setStartLevel(startLevel);
         resetGame(); // This sets status to 'loading' and timeLeft to 60
         
         // Additional explicit resets to ensure clean state
@@ -349,8 +353,7 @@ export function useGameLogic({ modeId, gameStyle, selectedTime }: UseGameLogicPr
             
             try {
                 // DDA mode: Get initial words from database directly, preload cache in background
-                const ddaLevel = ddaConfig.INITIAL_DIFFICULTY_LEVEL;
-                const mappedLevel = mapLevelToFileName(ddaLevel);
+                const mappedLevel = mapLevelToFileName(startLevel);
                 const sessionWords = await getGameSessionWords(mappedLevel, 20);
                 
                 // Preload cache in background (non-blocking)
@@ -368,7 +371,7 @@ export function useGameLogic({ modeId, gameStyle, selectedTime }: UseGameLogicPr
                 }
                 
                 // Add a small delay to show loading state to user
-                setTimeout(() => {
+                trackTimeout(() => {
                     initializeGame(sessionWords); // This will set status to 'countdown' and reset timeLeft to 60!
                     
                     // Set custom time AFTER initializeGame for typing practice mode
@@ -407,7 +410,6 @@ export function useGameLogic({ modeId, gameStyle, selectedTime }: UseGameLogicPr
         
         // Initialize DDA system (everything is DDA now)
         dda.resetDdaState();
-        dda.initDifficultyLevelRef.current = ddaConfig.INITIAL_DIFFICULTY_LEVEL;
         inputRef.current?.focus();
 
         return () => {
@@ -418,30 +420,38 @@ export function useGameLogic({ modeId, gameStyle, selectedTime }: UseGameLogicPr
             scoreUtils.cleanup();
         };
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [gameStyle, modeId, selectedTime]); // เจตนาไม่ใส่ hooks objects เพื่อป้องกัน infinite loop
+    }, [gameStyle, modeId, selectedTime, startLevel]); // เจตนาไม่ใส่ hooks objects เพื่อป้องกัน infinite loop
 
 
 
     // Simple countdown logic (back to original)
     useEffect(() => {
+        if (status === 'levelUp') {
+            setCountdown(3);
+            audio.playSound(audio.levelUpAudioRef);
+            const rest = setTimeout(() => setStatus('countdown'), 2500);
+            return () => clearTimeout(rest);
+        }
         if (status === 'countdown') {
             
             // Clear any pending speech synthesis before countdown starts
             speech.cancelSpeech();
 
             setCountdown(3);
-            audio.playSound(audio.countdownAudioRef, 0.5);
+            audio.playSound(audio.countdownAudioRef);
             let countdownRef = 3;
+            let start: NodeJS.Timeout;
             const interval = setInterval(() => {
                 countdownRef -= 1;
                 setCountdown(countdownRef);
                 if (countdownRef <= 0) {
                     clearInterval(interval);
-                    setTimeout(() => setStatus('playing'), 1000);
+                    start = setTimeout(() => setStatus('playing'), 1000);
                 }
             }, 1000);
             return () => {
                 clearInterval(interval);
+                clearTimeout(start);
             };
         }
         inputRef.current?.focus();
@@ -745,10 +755,10 @@ export function useGameLogic({ modeId, gameStyle, selectedTime }: UseGameLogicPr
 
     // รีเซ็ต total words played เมื่อเริ่มเกมใหม่หรือ restart
     useEffect(() => {
-        if (status === 'countdown') {
+        if (status === 'countdown' && !startTime) {
             setTotalWordsPlayed(0);
         }
-    }, [status]);
+    }, [status, startTime]);
 
     const returnObject = {
         // State
@@ -777,7 +787,7 @@ export function useGameLogic({ modeId, gameStyle, selectedTime }: UseGameLogicPr
 
         // Refs
         inputRef,
-        currentUtteranceRef: speech.currentUtteranceRef,
+        spokenCount: speech.spokenCount,
         echoStopTimerRef: timers.echoStopTimerRef,
         scoreBreakdownTimerRef: scoreUtils.scoreBreakdownTimerRef,
         keypressAudioRef: audio.keypressAudioRef,

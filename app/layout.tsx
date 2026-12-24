@@ -1,22 +1,23 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Caveat_Brush } from "next/font/google";
+import { Jersey_10, Chakra_Petch } from "next/font/google";
 import "./globals.css";
-import { cn } from "@/lib/utils";
+import BackgroundMusic from "@/components/BackgroundMusic";
 import Header from "@/components/layout/header";
+import SceneCanvas from "@/components/scene/SceneCanvas";
 import { AuthProvider } from "@/providers/AuthContext";
 
-// Configure fonts
-const inter = Inter({ 
-  subsets: ["latin"],
-  variable: "--font-inter",
-  display: "swap"
-});
-
-const caveatBrush = Caveat_Brush({ 
+const jersey = Jersey_10({
   subsets: ["latin"],
   weight: "400",
-  variable: "--font-caveat-brush",
-  display: "swap"
+  variable: "--font-jersey",
+  display: "swap",
+});
+
+const chakra = Chakra_Petch({
+  subsets: ["thai", "latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-chakra",
+  display: "swap",
 });
 
 export const metadata: Metadata = {
@@ -26,13 +27,14 @@ export const metadata: Metadata = {
   authors: [{ name: "EchoTypes Team" }],
   icons: {
     icon: "/favicon.ico",
+    apple: "/images/apple-icon.png",
   },
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#101010",
+  themeColor: "#1b1a3a",
 };
 
 export default function RootLayout({
@@ -41,20 +43,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
-      <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        {/* Playpen Sans Thai - external font for Thai language support */}
-        {/* eslint-disable-next-line @next/next/no-page-custom-font */}
-        <link href="https://fonts.googleapis.com/css2?family=Playpen+Sans+Thai:wght@100..800&display=swap" rel="stylesheet" />
-      </head>
-      <body className={cn(
-        inter.variable, 
-        caveatBrush.variable, 
-        " bg-[#101010] text-white font-sans"
-      )}>
+    <html lang="th" className={`${jersey.variable} ${chakra.variable}`}>
+      <body className="font-sans">
         <AuthProvider>
+          <SceneCanvas />
+          <BackgroundMusic />
           <Header />
           {children}
         </AuthProvider>

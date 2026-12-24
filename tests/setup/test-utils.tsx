@@ -61,6 +61,7 @@ export const createMockGameState = (overrides = {}) => ({
 export const createMockAudioHooks = () => ({
   playSound: jest.fn(),
   correctAudioRef: { current: null },
+  levelUpAudioRef: { current: null },
   incorrectAudioRef: { current: null },
   completedAudioRef: { current: null },
   countdownAudioRef: { current: null },
@@ -71,7 +72,7 @@ export const createMockAudioHooks = () => ({
 export const createMockSpeechHooks = () => ({
   speak: jest.fn(),
   cancelSpeech: jest.fn(),
-  currentUtteranceRef: { current: null }
+  spokenCount: 0
 });
 
 // Wait for async operations in tests

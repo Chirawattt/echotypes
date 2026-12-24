@@ -56,10 +56,15 @@ export function useGameTimers({ modeId, gameStyle }: UseGameTimersProps) {
         }
     }, [modeId, gameStyle]);
 
-    // Start timer when game starts
+    // Start timer when game starts, and leave out the time spent resting after a level up
+    const restedFrom = useRef<number | null>(null);
     useEffect(() => {
-        if (status === 'playing' && !startTime) {
-            setStartTime(new Date());
+        if (status === 'levelUp') {
+            restedFrom.current ??= Date.now();
+        } else if (status === 'playing') {
+            if (!startTime) setStartTime(new Date());
+            else if (restedFrom.current) setStartTime(new Date(startTime.getTime() + Date.now() - restedFrom.current));
+            restedFrom.current = null;
         }
     }, [status, startTime, setStartTime]);
 

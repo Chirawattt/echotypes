@@ -1,4 +1,5 @@
-import { getLeaderboard, submitGameScore, getUserScores, getUserStats, checkMilestones } from '@/lib/database'
+import { getLeaderboard } from '@/lib/leaderboard'
+import { submitGameScore, getUserScores, getUserStats, checkMilestones } from '@/lib/database'
 
 // Mock fetch for API-based functions
 const originalFetch = global.fetch
