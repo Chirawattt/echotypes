@@ -7,7 +7,7 @@ import { Suspense } from 'react';
 import { useGameLogic } from '@/hooks/useGameLogic';
 import { useDeviceDetection } from '@/hooks/useDeviceDetection';
 import { globalCleanup } from '@/lib/cleanup';
-import { calculateViewTime } from '@/lib/memoryModeConfig';
+import { calculateViewTime, PRACTICE_VIEW_SECONDS } from '@/lib/memoryModeConfig';
 import LoadingWords from '@/components/game/LoadingWords';
 import CountdownToGame from '@/components/game/CountdownToGame';
 import GameOver from '@/components/game/GameOver';
@@ -253,6 +253,7 @@ function DDAGamePlayPageContent() {
                     }
                     target={modeId === 'typing' ? word.word : undefined}
                     flash={modeId === 'memory' && gameLogic.isWordVisible ? word.word : undefined}
+                    flashSeconds={memoryChallenge ? calculateViewTime(gameLogic.currentDifficultyLevel || 1, word.word) : PRACTICE_VIEW_SECONDS}
                     mistakes={mistakes}
                 />
 
@@ -274,9 +275,7 @@ function DDAGamePlayPageContent() {
                     onMemoryTimeLeftChange={gameLogic.handleMemoryTimeLeftChange}
                     onMemoryTimerReady={gameLogic.handleMemoryTimerReady}
                     setSpeakAgainUsed={gameLogic.handleSpeakAgainUsed}
-                    ddaLevel={memoryChallenge ? gameLogic.currentDifficultyLevel : undefined}
                     controls={controls}
-                    viewingTime={memoryChallenge ? calculateViewTime(gameLogic.currentDifficultyLevel || 1) : undefined}
                 />
 
                 {recordNotice === 'flying' && status === 'playing' && <RecordCelebration onArrive={landRecord} onDone={finishRecord} />}

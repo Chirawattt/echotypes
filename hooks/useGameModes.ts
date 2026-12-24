@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useGameStore } from '@/lib/stores/gameStore';
 import { Word } from '@/lib/types';
-import { getViewTimeMs } from '@/lib/memoryModeConfig';
+import { calculateViewTime, PRACTICE_VIEW_SECONDS } from '@/lib/memoryModeConfig';
 import { preloadWord } from '@/lib/wordAudio';
 
 interface UseGameModesProps {
@@ -55,8 +55,8 @@ export function useGameModes({
 
             // Calculate dynamic viewing time for Memory Challenge Mode
             const viewingTimeMs = gameStyle === 'challenge' 
-                ? getViewTimeMs(ddaLevel) 
-                : 2000; // Default 2 seconds for practice mode
+                ? calculateViewTime(ddaLevel, words[currentWordIndex]?.word ?? '') * 1000
+                : PRACTICE_VIEW_SECONDS * 1000;
 
             const timer = setTimeout(() => {
                 setIsWordVisible(false);

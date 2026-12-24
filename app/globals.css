@@ -144,6 +144,11 @@
     outline-offset: 0;
   }
 
+  /* Memory: the time left to read the word. !important keeps it under reduced motion, as it is the clock */
+  .view-timer {
+    animation: view-shrink var(--view) steps(20) both, view-colour var(--view) step-end both !important;
+  }
+
   .cursor-blink {
     animation: blink 1s steps(2) infinite;
   }
@@ -151,6 +156,16 @@
 
 .loading-train {
   animation: ride 1.2s steps(6) infinite alternate;
+}
+
+@keyframes view-shrink {
+  to { scale: 0 1; }
+}
+
+@keyframes view-colour {
+  0% { background-color: var(--color-lamp); }
+  50% { background-color: var(--color-ember); }
+  75%, 100% { background-color: var(--color-brick); }
 }
 
 @keyframes ride {

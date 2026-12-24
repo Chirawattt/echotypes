@@ -43,6 +43,19 @@ test.describe('Night train redesign', () => {
     }
   });
 
+  test('a line under the memory word runs for as long as the word shows', async ({ page }) => {
+    await serveWord(page, 'kitchen');
+    await page.emulateMedia({ reducedMotion: 'reduce' }); // the line is the clock, so it still runs
+    for (const [style, seconds] of [['practice', '2s'], ['challenge', '1.4s']]) {
+      await openRun(page, `/play/memory/dda/play?style=${style}`);
+      const line = page.getByTestId('view-timer');
+      await expect(line).toHaveCSS('animation-name', 'view-shrink, view-colour');
+      await expect(line).toHaveCSS('animation-duration', `${seconds}, ${seconds}`);
+      await expect(page.locator(INPUT)).toBeEnabled();
+      await expect(line).toHaveCount(0);
+    }
+  });
+
   test('Echo plays the recording and only then starts the clock', async ({ page }) => {
     await serveWord(page, 'kitchen');
     const recording = page.waitForResponse('**/words/kitchen.mp3');
