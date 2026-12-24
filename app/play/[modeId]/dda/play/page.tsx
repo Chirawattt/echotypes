@@ -21,6 +21,9 @@ import C2MasteryNotification from '@/components/game/C2MasteryNotification';
 import Segments from '@/components/game/Segments';
 import ScoreCounter from '@/components/game/ScoreCounter';
 import RecordCelebration from '@/components/game/RecordCelebration';
+import RivalCard from '@/components/game/RivalCard';
+import LeaderCelebration from '@/components/game/LeaderCelebration';
+import { useRivals } from '@/hooks/useRivals';
 import PixelIcon from '@/components/ui/PixelIcon';
 import { shouldOfferC2Completion } from '@/lib/ddaWords';
 import { useGameStore } from '@/lib/stores/gameStore';
@@ -94,6 +97,15 @@ function DDAGamePlayPageContent() {
             setRecordLanded(true);
         }
     }, [status, pastBest, recordNotice]);
+
+    const rivals = useRivals({ mode: modeId, style: gameStyle, status, score: runScore, personalBest: gameLogic.highScore });
+    // First place outranks a personal best: one show at a time, so the record goes straight to its tag
+    useEffect(() => {
+        if (rivals.crowning && pastBest) {
+            setRecordNotice('done');
+            setRecordLanded(true);
+        }
+    }, [rivals.crowning, pastBest]);
 
     // How close the run is to ending: the fire in typing, the answer clock and last heart elsewhere
     const answerLeft = gameStyle !== 'challenge' || gameLogic.isTransitioning ? 0
@@ -278,7 +290,20 @@ function DDAGamePlayPageContent() {
                     controls={controls}
                 />
 
-                {recordNotice === 'flying' && status === 'playing' && <RecordCelebration onArrive={landRecord} onDone={finishRecord} />}
+                {recordNotice === 'flying' && status === 'playing' && !rivals.crowning && <RecordCelebration onArrive={landRecord} onDone={finishRecord} />}
+
+                {rivals.any && (
+                    <RivalCard
+                        ahead={rivals.ahead}
+                        next={rivals.next}
+                        toGo={rivals.toGo}
+                        progress={rivals.progress}
+                        passed={rivals.passed}
+                        unit={gameStyle === 'challenge' ? 'คะแนน' : 'คำ'}
+                        hidden={rivals.crowning}
+                    />
+                )}
+                {rivals.crowning && <LeaderCelebration onDone={rivals.finishCrowning} />}
 
                 <LevelChangeNotification currentLevel={gameLogic.currentDifficultyLevel} />
 

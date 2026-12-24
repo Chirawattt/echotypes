@@ -149,6 +149,48 @@
     animation: view-shrink var(--view) steps(20) both, view-colour var(--view) step-end both !important;
   }
 
+  /* The leader's crown floats and tilts for as long as the lead lasts */
+  .crown-loop {
+    animation: crown-float 3.2s ease-in-out infinite;
+  }
+
+  .twinkle {
+    animation: twinkle 2.1s ease-in-out infinite both;
+  }
+
+  .rival-slide {
+    animation: rival-slide 0.32s steps(5);
+  }
+
+  .rival-pop {
+    animation: rival-pop 0.32s steps(5);
+  }
+
+  .rival-spark {
+    animation: rival-spark 0.65s steps(8) both;
+  }
+
+  /* The rival card's 8-bit outline: the card is cut to it and the edge traces it */
+  .pixel-card {
+    --px: 2px;
+    clip-path: polygon(100% 0, calc(var(--px) * 3) 0, calc(var(--px) * 3) var(--px), var(--px) var(--px), var(--px) calc(var(--px) * 3), 0 calc(var(--px) * 3), 0 calc(100% - var(--px) * 3), var(--px) calc(100% - var(--px) * 3), var(--px) calc(100% - var(--px) * 1), calc(var(--px) * 3) calc(100% - var(--px) * 1), calc(var(--px) * 3) 100%, 100% 100%);
+  }
+
+  .pixel-card > .pixel-edge {
+    clip-path: polygon(100% 0, calc(var(--px) * 3) 0, calc(var(--px) * 3) var(--px), var(--px) var(--px), var(--px) calc(var(--px) * 3), 0 calc(var(--px) * 3), 0 calc(100% - var(--px) * 3), var(--px) calc(100% - var(--px) * 3), var(--px) calc(100% - var(--px) * 1), calc(var(--px) * 3) calc(100% - var(--px) * 1), calc(var(--px) * 3) 100%, 100% 100%, 100% calc(100% - var(--px) * 1), calc(var(--px) * 3) calc(100% - var(--px) * 1), calc(var(--px) * 3) calc(100% - var(--px) * 2), calc(var(--px) * 2) calc(100% - var(--px) * 2), calc(var(--px) * 2) calc(100% - var(--px) * 3), var(--px) calc(100% - var(--px) * 3), var(--px) calc(var(--px) * 3), calc(var(--px) * 2) calc(var(--px) * 3), calc(var(--px) * 2) calc(var(--px) * 2), calc(var(--px) * 3) calc(var(--px) * 2), calc(var(--px) * 3) var(--px), 100% var(--px));
+  }
+
+  @media (min-width: 640px) {
+    .pixel-card {
+      --px: 4px;
+    }
+  }
+
+  /* Nearly caught: the edge breathes between two colours, the card stays put */
+  .rival-close {
+    animation: edge-glow 0.9s ease-in-out infinite;
+  }
+
   .cursor-blink {
     animation: blink 1s steps(2) infinite;
   }
@@ -166,6 +208,36 @@
   0% { background-color: var(--color-lamp); }
   50% { background-color: var(--color-ember); }
   75%, 100% { background-color: var(--color-brick); }
+}
+
+@keyframes crown-float {
+  0%, 100% { transform: translateY(0) rotate(-5deg); }
+  25%, 75% { transform: translateY(-6px) rotate(0); }
+  50% { transform: translateY(0) rotate(5deg); }
+}
+
+@keyframes twinkle {
+  0%, 45%, 100% { opacity: 0; scale: 0; }
+  20% { opacity: 1; scale: 1; rotate: 45deg; }
+}
+
+@keyframes rival-slide {
+  from { translate: 100% 0; }
+}
+
+@keyframes rival-pop {
+  0% { scale: 1.18; }
+  60% { scale: 0.96; }
+}
+
+@keyframes rival-spark {
+  from { opacity: 1; translate: 0 0; }
+  60% { opacity: 1; }
+  to { opacity: 0; translate: var(--x) var(--y); }
+}
+
+@keyframes edge-glow {
+  50% { background-color: var(--color-paper); }
 }
 
 @keyframes ride {

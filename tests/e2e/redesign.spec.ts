@@ -82,6 +82,25 @@ test.describe('Night train redesign', () => {
     });
   }
 
+  test('the next player to beat is shown, and passing everyone crowns the run', async ({ page }) => {
+    await serveWord(page, 'kitchen');
+    await page.route('**/api/rivals**', (route) =>
+      route.fulfill({ json: { rivals: [{ name: 'ต้นกล้า', score: 1 }, { name: 'มะลิ', score: 0.5 }] } })
+    );
+    const input = await startRun(page, '/play/typing/dda/play?style=practice&time=60');
+    const card = page.locator('[data-rival-card]');
+    await expect(card).toContainText('#2');
+    await expect(card).toContainText('มะลิ');
+    for (const word of [1, 2]) {
+      await input.fill('kitchen');
+      await input.press('Enter');
+      if (word === 1) await expect(card).toContainText(/แซงแล้ว\s*มะลิ/);
+    }
+    await expect(page.getByTestId('leader-banner')).toBeVisible();
+    await expect(page.getByTestId('leader-banner')).toHaveCount(0, { timeout: 15000 });
+    await expect(card).toContainText('นำอยู่!');
+  });
+
   test('Echo plays the recording and only then starts the clock', async ({ page }) => {
     await serveWord(page, 'kitchen');
     const recording = page.waitForResponse('**/words/kitchen.mp3');
@@ -418,6 +437,7 @@ test.describe('Night train redesign', () => {
   });
 
   test('beating the best score is announced during the run and on the results', async ({ page }) => {
+    await page.route('**/api/rivals**', (route) => route.fulfill({ json: { rivals: [] } })); // first place would take over the banner
     await serveWord(page, 'kitchen');
     const input = await startRun(page, '/play/typing/dda/play?style=practice');
     const answer = async (score: string) => {
