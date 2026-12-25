@@ -7,7 +7,7 @@ jest.mock('@/lib/ddaConfig', () => ({
     INITIAL_DIFFICULTY_LEVEL: 1,
     PERFORMANCE_ON_CORRECT: 5,
     PERFORMANCE_ON_INCORRECT: -10,
-    LEVEL_UP_THRESHOLD: 25,
+    LEVEL_UP_THRESHOLDS: [25, 40, 40, 40, 40],
     LEVEL_DOWN_THRESHOLD: -25,
     MAX_DIFFICULTY_LEVEL: 6,
     MIN_DIFFICULTY_LEVEL: 1,
@@ -202,6 +202,19 @@ describe('GameStore', () => {
       expect(newLevel).toBe(2);
       expect(result.current.currentDifficultyLevel).toBe(2);
       expect(result.current.performanceScore).toBe(0); // Reset after level up
+    });
+
+    it('should ask for more correct answers to leave a higher level', () => {
+      const answer = () => act(() => { useGameStore.getState().updatePerformance(true); });
+      act(() => {
+        useGameStore.getState().setCurrentDifficultyLevel(2);
+        useGameStore.getState().setPerformanceScore(0);
+      });
+
+      for (let i = 0; i < 7; i++) answer(); // 35 of the 40 level 2 asks for
+      expect(useGameStore.getState().currentDifficultyLevel).toBe(2);
+      answer();
+      expect(useGameStore.getState().currentDifficultyLevel).toBe(3);
     });
 
     it('should update performance and level down', () => {

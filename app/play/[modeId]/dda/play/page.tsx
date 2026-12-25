@@ -63,7 +63,8 @@ function DDAGamePlayPageContent() {
         modeId, 
         gameStyle,
         selectedTime: selectedTime,
-        startLevel: toLevel(searchParams.get('level'))
+        // Challenge scores compare, so every challenge run starts at A1 whatever the address says
+        startLevel: gameStyle === 'practice' ? toLevel(searchParams.get('level')) : 1
     });
     
     const { status, score, energy, maxEnergy, heatLevel, currentDifficultyLevel } = gameLogic;
