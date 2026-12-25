@@ -1,6 +1,7 @@
 import { useRef, useCallback, useEffect } from 'react';
 import { useSettingsStore } from '@/lib/stores/settingsStore';
 import { registerAudioRef, unregisterAudioRef } from '@/lib/cleanup';
+import { cue, RANK } from '@/lib/sfx';
 
 export function useAudio() {
     // Audio refs
@@ -17,8 +18,14 @@ export function useAudio() {
         // Off means not played at all, because iPhones ignore the volume below
         if (audioRef.current && effects > 0) {
             audioRef.current.volume = volume * effects;
-            audioRef.current.currentTime = 0;
-            audioRef.current.play().catch(e => console.error(`Error playing sound: ${e}`));
+            const sound = audioRef.current;
+            const start = () => {
+                sound.currentTime = 0;
+                sound.play().catch(e => console.error(`Error playing sound: ${e}`));
+            };
+            // The plain "correct" gives way when the same answer earns a bigger sound
+            if (audioRef === correctAudioRef) cue(RANK.correct, start);
+            else start();
         }
     }, []);
 
@@ -39,7 +46,11 @@ export function useAudio() {
         registerAudioRef(completedAudioRef);
         registerAudioRef(countdownAudioRef);
 
+        const sounds = [keypressAudioRef, correctAudioRef, levelUpAudioRef, incorrectAudioRef, completedAudioRef, countdownAudioRef].map((ref) => ref.current);
+
         return () => {
+            // These never join the page, and leaving must silence them here: this runs before the page's own cleanup
+            sounds.forEach((sound) => sound?.pause());
             unregisterAudioRef(keypressAudioRef);
             unregisterAudioRef(correctAudioRef);
             unregisterAudioRef(levelUpAudioRef);

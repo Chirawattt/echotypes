@@ -7,7 +7,7 @@ import { Suspense } from 'react';
 import { useGameLogic } from '@/hooks/useGameLogic';
 import { useDeviceDetection } from '@/hooks/useDeviceDetection';
 import { globalCleanup } from '@/lib/cleanup';
-import { calculateViewTime } from '@/lib/memoryModeConfig';
+import { calculateViewTime, PRACTICE_VIEW_SECONDS } from '@/lib/memoryModeConfig';
 import LoadingWords from '@/components/game/LoadingWords';
 import CountdownToGame from '@/components/game/CountdownToGame';
 import GameOver from '@/components/game/GameOver';
@@ -21,6 +21,10 @@ import C2MasteryNotification from '@/components/game/C2MasteryNotification';
 import Segments from '@/components/game/Segments';
 import ScoreCounter from '@/components/game/ScoreCounter';
 import RecordCelebration from '@/components/game/RecordCelebration';
+import RivalCard from '@/components/game/RivalCard';
+import LeaderCelebration from '@/components/game/LeaderCelebration';
+import { useRivals } from '@/hooks/useRivals';
+import { cue, playSfx, RANK, stopSfx } from '@/lib/sfx';
 import PixelIcon from '@/components/ui/PixelIcon';
 import { shouldOfferC2Completion } from '@/lib/ddaWords';
 import { useGameStore } from '@/lib/stores/gameStore';
@@ -95,6 +99,15 @@ function DDAGamePlayPageContent() {
         }
     }, [status, pastBest, recordNotice]);
 
+    const rivals = useRivals({ mode: modeId, style: gameStyle, status, score: runScore, personalBest: gameLogic.highScore });
+    // First place outranks a personal best: one show at a time, so the record goes straight to its tag
+    useEffect(() => {
+        if (rivals.crowning && pastBest) {
+            setRecordNotice('done');
+            setRecordLanded(true);
+        }
+    }, [rivals.crowning, pastBest]);
+
     // How close the run is to ending: the fire in typing, the answer clock and last heart elsewhere
     const answerLeft = gameStyle !== 'challenge' || gameLogic.isTransitioning ? 0
         : modeId === 'echo' && gameLogic.isEchoCountingDown ? gameLogic.echoTimeLeft
@@ -104,6 +117,23 @@ function DDAGamePlayPageContent() {
         : modeId === 'typing' ? (!hasFire ? 0 : energy < 3 ? 2 : energy < 5 ? 1 : 0)
         : answerLeft > 0 && answerLeft <= 2 ? 2
         : gameLogic.lives === 1 ? 1 : 0;
+
+    // Every fifth answer in a row, a new best, and a heartbeat while the run is close to ending
+    const streak = gameLogic.streakCount;
+    useEffect(() => {
+        if (streak > 0 && streak % 5 === 0) cue(RANK.streak, () => playSfx('streak'));
+    }, [streak]);
+    useEffect(() => {
+        if (recordNotice === 'flying') cue(RANK.record, () => playSfx('record'));
+    }, [recordNotice]);
+    useEffect(() => {
+        if (danger !== 2) return;
+        playSfx('heartbeat');
+        const beat = setInterval(() => playSfx('heartbeat'), 1000);
+        return () => clearInterval(beat);
+    }, [danger]);
+    // Leaving the page silences them
+    useEffect(() => stopSfx, []);
 
     // The scene mirrors the run
     useEffect(() => {
@@ -253,6 +283,7 @@ function DDAGamePlayPageContent() {
                     }
                     target={modeId === 'typing' ? word.word : undefined}
                     flash={modeId === 'memory' && gameLogic.isWordVisible ? word.word : undefined}
+                    flashSeconds={memoryChallenge ? calculateViewTime(gameLogic.currentDifficultyLevel || 1, word.word) : PRACTICE_VIEW_SECONDS}
                     mistakes={mistakes}
                 />
 
@@ -274,12 +305,23 @@ function DDAGamePlayPageContent() {
                     onMemoryTimeLeftChange={gameLogic.handleMemoryTimeLeftChange}
                     onMemoryTimerReady={gameLogic.handleMemoryTimerReady}
                     setSpeakAgainUsed={gameLogic.handleSpeakAgainUsed}
-                    ddaLevel={memoryChallenge ? gameLogic.currentDifficultyLevel : undefined}
                     controls={controls}
-                    viewingTime={memoryChallenge ? calculateViewTime(gameLogic.currentDifficultyLevel || 1) : undefined}
                 />
 
-                {recordNotice === 'flying' && status === 'playing' && <RecordCelebration onArrive={landRecord} onDone={finishRecord} />}
+                {recordNotice === 'flying' && status === 'playing' && !rivals.crowning && <RecordCelebration onArrive={landRecord} onDone={finishRecord} />}
+
+                {rivals.any && (
+                    <RivalCard
+                        ahead={rivals.ahead}
+                        next={rivals.next}
+                        toGo={rivals.toGo}
+                        progress={rivals.progress}
+                        passed={rivals.passed}
+                        unit={gameStyle === 'challenge' ? 'คะแนน' : 'คำ'}
+                        hidden={rivals.crowning}
+                    />
+                )}
+                {rivals.crowning && <LeaderCelebration onDone={rivals.finishCrowning} />}
 
                 <LevelChangeNotification currentLevel={gameLogic.currentDifficultyLevel} />
 

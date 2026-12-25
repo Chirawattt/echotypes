@@ -43,6 +43,90 @@ test.describe('Night train redesign', () => {
     }
   });
 
+  test('a line under the memory word runs for as long as the word shows', async ({ page }) => {
+    await serveWord(page, 'kitchen');
+    await page.emulateMedia({ reducedMotion: 'reduce' }); // the line is the clock, so it still runs
+    for (const [style, seconds] of [['practice', '2s'], ['challenge', '1.4s']]) {
+      await openRun(page, `/play/memory/dda/play?style=${style}`);
+      const line = page.getByTestId('view-timer');
+      await expect(line).toHaveCSS('animation-name', 'view-shrink, view-colour');
+      await expect(line).toHaveCSS('animation-duration', `${seconds}, ${seconds}`);
+      await expect(page.locator(INPUT)).toBeEnabled();
+      await expect(line).toHaveCount(0);
+    }
+  });
+
+  for (const button of ['Go home', 'Back']) {
+    test(`leaving with "${button}" during the 3-2-1 stops the voice`, async ({ page }) => {
+      await page.addInitScript(() => {
+        const w = window as unknown as { voice?: 'playing' | 'stopped' };
+        const { play, pause } = HTMLMediaElement.prototype;
+        HTMLMediaElement.prototype.play = function () {
+          if (this.src.includes('countdown')) w.voice = 'playing';
+          return play.call(this).catch(() => {}); // autoplay may be refused, the call to stop is what counts
+        };
+        HTMLMediaElement.prototype.pause = function () {
+          if (this.src.includes('countdown') && w.voice) w.voice = 'stopped';
+          pause.call(this);
+        };
+        // A browser that refused to play still reports paused, which would skip the stop
+        Object.defineProperty(HTMLMediaElement.prototype, 'paused', { get: () => false });
+      });
+      await serveWord(page, 'kitchen');
+      await page.clock.install();
+      await page.goto('/play/typing/dda/play?style=challenge');
+      await expect(page.getByRole('heading', { name: 'รถไฟจะออกใน' })).toBeVisible({ timeout: 25000 });
+      await page.getByRole('button', { name: button, exact: true }).click();
+      await expect(page).not.toHaveURL(/dda\/play/, { timeout: 15000 });
+      await expect.poll(() => page.evaluate(() => (window as unknown as { voice?: string }).voice)).toBe('stopped');
+    });
+  }
+
+  test('the next player to beat is shown, and passing everyone crowns the run', async ({ page }) => {
+    await serveWord(page, 'kitchen');
+    await page.route('**/api/rivals**', (route) =>
+      route.fulfill({ json: { rivals: [{ name: 'ต้นกล้า', score: 1 }, { name: 'มะลิ', score: 0.5 }] } })
+    );
+    const input = await startRun(page, '/play/typing/dda/play?style=practice&time=60');
+    const card = page.locator('[data-rival-card]');
+    await expect(card).toContainText('#2');
+    await expect(card).toContainText('มะลิ');
+    for (const word of [1, 2]) {
+      await input.fill('kitchen');
+      await input.press('Enter');
+      if (word === 1) await expect(card).toContainText(/แซงแล้ว\s*มะลิ/);
+    }
+    await expect(page.getByTestId('leader-banner')).toBeVisible();
+    await expect(page.getByTestId('leader-banner')).toHaveCount(0, { timeout: 15000 });
+    await expect(card).toContainText('นำอยู่!');
+  });
+
+  test('passing and taking first place make their own sounds', async ({ page }) => {
+    await serveWord(page, 'kitchen');
+    await page.route('**/api/rivals**', (route) =>
+      route.fulfill({ json: { rivals: [{ name: 'ต้นกล้า', score: 1, image: null }, { name: 'มะลิ', score: 0.5, image: null }] } })
+    );
+    // Count the synthesised notes: 3 for a pass, 10 for first place
+    await page.addInitScript(() => {
+      const counted = window as unknown as { notes: number };
+      counted.notes = 0;
+      const start = OscillatorNode.prototype.start;
+      OscillatorNode.prototype.start = function (when?: number) {
+        counted.notes++;
+        start.call(this, when);
+      };
+    });
+    const notes = () => page.evaluate(() => (window as unknown as { notes: number }).notes);
+    const input = await startRun(page, '/play/typing/dda/play?style=practice&time=60');
+    await expect(page.locator('[data-rival-card]')).toBeVisible();
+    await input.fill('kitchen');
+    await input.press('Enter');
+    await expect.poll(notes).toBe(3);
+    await input.fill('kitchen');
+    await input.press('Enter');
+    await expect.poll(notes).toBe(13);
+  });
+
   test('Echo plays the recording and only then starts the clock', async ({ page }) => {
     await serveWord(page, 'kitchen');
     const recording = page.waitForResponse('**/words/kitchen.mp3');
@@ -228,6 +312,7 @@ test.describe('Night train redesign', () => {
       await input.fill('kitchen');
       await input.press('Enter');
       await expect(input).toHaveValue('');
+      await page.waitForTimeout(80); // nobody answers twice within one sound
     }
     expect(await plays('/level-up')).toBe(0);
     const before = await secondsLeft();
@@ -238,7 +323,7 @@ test.describe('Night train redesign', () => {
     await expect(page.getByText('พักหายใจสักครู่')).toBeVisible();
     await expect(input).toHaveCount(0);
     expect(await plays('/level-up')).toBe(1);
-    expect(await plays('/correct')).toBe(9);
+    expect(await plays('/correct')).toBe(8); // nine answers, and the fifth in a row plays its streak sound instead
     await expect(page.getByText('เตรียมเล่นต่อใน')).toBeVisible();
     await expect(input).toBeFocused({ timeout: 8000 });
     expect(before - (await secondsLeft())).toBeLessThanOrEqual(2); // the rest itself takes over 6 seconds
@@ -379,6 +464,7 @@ test.describe('Night train redesign', () => {
   });
 
   test('beating the best score is announced during the run and on the results', async ({ page }) => {
+    await page.route('**/api/rivals**', (route) => route.fulfill({ json: { rivals: [] } })); // first place would take over the banner
     await serveWord(page, 'kitchen');
     const input = await startRun(page, '/play/typing/dda/play?style=practice');
     const answer = async (score: string) => {

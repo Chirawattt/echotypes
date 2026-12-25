@@ -12,7 +12,8 @@ const buffers = new Map<string, Promise<AudioBuffer | null>>();
 
 export const wordAudioUrl = (word: string) => `/words/${word.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.mp3`;
 
-const getContext = () => {
+/** The one audio context, shared with the sound effects. */
+export const audioContext = () => {
     if (!context && typeof window !== 'undefined' && window.AudioContext) {
         context = new AudioContext();
         // Without this an iPhone on silent plays nothing (Safari 17+)
@@ -24,7 +25,7 @@ const getContext = () => {
 
 /** Browsers only allow sound after a tap or key press, so call this from one. */
 export const unlockWordAudio = () => {
-    const ctx = getContext();
+    const ctx = audioContext();
     if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {});
 };
 
@@ -32,7 +33,7 @@ const load = (word: string) => {
     const url = wordAudioUrl(word);
     let buffer = buffers.get(url);
     if (!buffer) {
-        const ctx = getContext();
+        const ctx = audioContext();
         buffer = !ctx ? Promise.resolve(null) : fetch(url, { signal: AbortSignal.timeout(5000) })
             .then((res) => (res.ok ? res.arrayBuffer() : Promise.reject(new Error(`${res.status} ${url}`))))
             .then((data) => ctx.decodeAudioData(data))

@@ -16,6 +16,8 @@ interface GameInputProps {
     target?: string;
     /** Memory mode: the word while it is on show. */
     flash?: string;
+    /** Memory mode: how long it stays, drawn as a line running out under it. */
+    flashSeconds?: number;
     /** Goes up by one per wrong answer; each step shakes the word. */
     mistakes: number;
 }
@@ -30,7 +32,7 @@ const letterStyle = {
 const caret = 'absolute inset-x-[4%] bottom-[0.12em] h-[3px] bg-lamp outline-1 outline-night sm:h-1 sm:outline-2';
 
 const GameInput = forwardRef<HTMLInputElement, GameInputProps>(({
-    userInput, onInputChange, onSubmit, isWrong, isCorrect, isTransitioning, isDisabled, target, flash, mistakes,
+    userInput, onInputChange, onSubmit, isWrong, isCorrect, isTransitioning, isDisabled, target, flash, flashSeconds, mistakes,
 }, ref) => {
     const { isMobile } = useDeviceDetection();
     const form = useRef<HTMLFormElement>(null);
@@ -73,7 +75,14 @@ const GameInput = forwardRef<HTMLInputElement, GameInputProps>(({
                         ))}
                     </p>
                 )}
-                {flash !== undefined && <p className="word text-lamp">{flash}</p>}
+                {flash !== undefined && (
+                    <>
+                        <p className="word text-lamp">{flash}</p>
+                        <span key={flash} aria-hidden="true" className="absolute left-1/2 top-full mt-1 h-2.5 w-[min(20rem,70vw)] -translate-x-1/2 bg-night outline-2 outline-night">
+                            <span data-testid="view-timer" className="view-timer block h-full" style={{ '--view': `${flashSeconds}s` } as React.CSSProperties} />
+                        </span>
+                    </>
+                )}
                 {overlay === undefined && (
                     <p aria-hidden="true" className={`word ${isWrong ? 'text-brick' : isCorrect ? 'text-leaf' : 'text-lamp'}`}>
                         {userInput.slice(0, -1)}

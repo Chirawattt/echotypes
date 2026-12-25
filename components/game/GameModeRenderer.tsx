@@ -23,8 +23,6 @@ interface GameModeRendererProps {
     onMemoryTimeUp: () => void;
     onMemoryTimeLeftChange: (timeLeft: number) => void;
     onMemoryTimerReady: (stopTimer: () => void) => void;
-    ddaLevel?: number;
-    viewingTime?: number;
     // Echo and Memory: where their clock and buttons go
     controls: HTMLElement | null;
 }
@@ -65,8 +63,6 @@ export default function GameModeRenderer(props: GameModeRendererProps) {
                 onTimeUp={props.onMemoryTimeUp}
                 onTimeLeftChange={props.onMemoryTimeLeftChange}
                 onTimerReady={props.onMemoryTimerReady}
-                ddaLevel={props.ddaLevel}
-                viewingTime={props.viewingTime}
                 controls={props.controls}
             />
         );

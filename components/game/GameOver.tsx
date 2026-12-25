@@ -1,4 +1,5 @@
 "use client";
+import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useGameStore } from "@/lib/stores/gameStore";
 import PixelIcon from "@/components/ui/PixelIcon";
@@ -6,6 +7,7 @@ import { findMode } from "@/lib/modes";
 import { playWord } from "@/lib/wordAudio";
 import Loading from "@/components/ui/Loading";
 import CountUp from "@/components/game/CountUp";
+import { playSfx, stopSfx } from "@/lib/sfx";
 
 export default function GameOver({ modeId, handleRestartGame, handleHomeNavigation, gameStyle, totalChallengeScore, sessionBestStreak, bestWpmAllStyles, bestStreakAllStyles, timeSpent, scoreSave, beatenBest }: {
     modeId: string;
@@ -53,6 +55,12 @@ export default function GameOver({ modeId, handleRestartGame, handleHomeNavigati
 
     // Use challenge score if in challenge mode, otherwise use regular score
     const displayScore = gameStyle === 'challenge' ? (totalChallengeScore || 0) : score;
+
+    // Ticks along with the figures counting up
+    useEffect(() => {
+        if (!matchMedia('(prefers-reduced-motion: reduce)').matches) playSfx('tally');
+        return stopSfx;
+    }, []);
 
     const answered = correctCount + incorrectWords.length;
     const accuracy = answered > 0 ? Math.round((correctCount / answered) * 100) : 0;
