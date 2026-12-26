@@ -23,9 +23,10 @@ export default function GameHeader({ modeId, lives, score, timeLeft, danger }: G
   const tier = streakTier(streakCount);
   const current = Math.max(1, Math.min(6, currentDifficultyLevel)) - 1;
 
-  // Equal outer columns keep the hearts on the middle of the screen
+  // Equal outer columns keep the hearts on the middle of the screen. Typing has none, so its stats
+  // take the room instead of wrapping under one another on phones.
   return (
-    <section className="grid w-full grid-cols-[1fr_auto_1fr] items-center gap-3 px-4 py-2 font-medium sm:px-8">
+    <section className={`grid w-full ${modeId === 'typing' ? 'grid-cols-[auto_auto_1fr]' : 'grid-cols-[1fr_auto_1fr]'} items-center gap-3 px-4 py-2 font-medium sm:px-8`}>
       <div className="flex items-center font-pixel text-2xl leading-none">
         <span className="sr-only">Level {LEVELS[current]}</span>
         {LEVELS.map((level, i) => (
@@ -45,7 +46,7 @@ export default function GameHeader({ modeId, lives, score, timeLeft, danger }: G
         )}
       </div>
 
-      <div className="flex items-center justify-end gap-4 sm:gap-6">
+      <div className="flex flex-wrap items-center justify-end gap-x-3 whitespace-nowrap max-[359px]:gap-x-2 max-[359px]:text-xs sm:gap-x-6">
         {/* A new key on each step replays the pop */}
         <span><b key={tier} data-testid="streak" className={`${number} inline-block font-normal ${STREAK[tier]} ${tier ? 'streak-pop' : ''}`}>{streakCount}</b>ติดกัน</span>
         {modeId === 'typing' && (

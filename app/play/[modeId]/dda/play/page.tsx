@@ -278,8 +278,9 @@ function DDAGamePlayPageContent() {
         >
             {danger === 2 && <div aria-hidden="true" data-testid="danger-edge" className="danger-edge pointer-events-none fixed inset-0 z-50" />}
             {rush >= 2 && <StreakWind tier={rush} />}
+            {/* Phones hang the express sign on the left, clear of the rival card's line */}
             {rush === 3 && (
-                <p className="express notch pointer-events-none fixed left-1/2 top-[6.75rem] z-20 -translate-x-1/2 whitespace-nowrap bg-lamp px-4 py-0.5 font-bold text-night sm:top-[7.25rem]">ด่วนพิเศษ</p>
+                <p className="express notch pointer-events-none fixed left-2 top-[6.75rem] z-20 whitespace-nowrap bg-lamp px-2 py-0.5 text-sm font-bold text-night sm:left-1/2 sm:top-[7.25rem] sm:-translate-x-1/2 sm:px-4 sm:text-base">ด่วนพิเศษ</p>
             )}
             <GameHeader
                 danger={danger > 0}
@@ -288,6 +289,17 @@ function DDAGamePlayPageContent() {
                 score={score}
                 timeLeft={gameStyle === 'practice' && selectedTime !== null ? gameLogic.timeLeft : null}
             />
+            {rivals.any && (
+                <RivalCard
+                    ahead={rivals.ahead}
+                    next={rivals.next}
+                    toGo={rivals.toGo}
+                    progress={rivals.progress}
+                    passed={rivals.passed}
+                    unit={gameStyle === 'challenge' ? 'คะแนน' : 'คำ'}
+                    hidden={rivals.crowning}
+                />
+            )}
 
             {/* The empty space is split unevenly so the word lands mid-screen but just above the train */}
             <section className="relative flex w-full flex-1 flex-col items-center gap-1 px-4 pb-1 short:gap-0 text-center before:-order-2 before:grow after:grow-[4.5] short:after:grow-[8] sm:gap-2 sm:pt-[3vh] sm:after:grow-[2.5] sm:after:basis-[16vh]">
@@ -335,17 +347,6 @@ function DDAGamePlayPageContent() {
 
                 {recordNotice === 'flying' && status === 'playing' && !rivals.crowning && <RecordCelebration onArrive={landRecord} onDone={finishRecord} />}
 
-                {rivals.any && (
-                    <RivalCard
-                        ahead={rivals.ahead}
-                        next={rivals.next}
-                        toGo={rivals.toGo}
-                        progress={rivals.progress}
-                        passed={rivals.passed}
-                        unit={gameStyle === 'challenge' ? 'คะแนน' : 'คำ'}
-                        hidden={rivals.crowning}
-                    />
-                )}
                 {rivals.crowning && status !== 'arriving' && <LeaderCelebration onDone={rivals.finishCrowning} />}
 
                 <LevelChangeNotification currentLevel={gameLogic.currentDifficultyLevel} />

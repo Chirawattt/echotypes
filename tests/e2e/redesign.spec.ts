@@ -101,6 +101,16 @@ test.describe('Night train redesign', () => {
     await expect(card).toContainText('นำอยู่!');
   });
 
+  test('on a phone the rival card never covers the run numbers', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 640 });
+    await serveWord(page, 'kitchen');
+    await page.route('**/api/rivals**', (route) => route.fulfill({ json: { rivals: [{ name: 'ต้นกล้า', score: 999999 }] } }));
+    await startRun(page, '/play/typing/dda/play?style=practice&time=60');
+    const card = (await page.locator('[data-rival-card]').boundingBox())!;
+    const header = (await page.locator('#page-main > section').first().boundingBox())!;
+    expect(card.y).toBeGreaterThanOrEqual(header.y + header.height);
+  });
+
   test('passing and taking first place make their own sounds', async ({ page }) => {
     await serveWord(page, 'kitchen');
     await page.route('**/api/rivals**', (route) =>
