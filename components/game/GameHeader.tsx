@@ -12,13 +12,15 @@ interface GameHeaderProps {
   timeLeft: number | null;
   /** Close to losing: the hearts tremble. */
   danger: boolean;
+  /** The level has just gone down. */
+  dropped: boolean;
 }
 
 const number = 'mr-1.5 font-pixel text-3xl leading-none text-lamp tabular-nums';
 // The streak grows and warms with each step
 const STREAK = ['', '!text-ember', '!text-ember !text-5xl', '!text-brick !text-5xl'];
 
-export default function GameHeader({ modeId, lives, score, timeLeft, danger }: GameHeaderProps) {
+export default function GameHeader({ modeId, lives, score, timeLeft, danger, dropped }: GameHeaderProps) {
   const { currentDifficultyLevel, streakCount, startTime, status } = useGameStore();
   const tier = streakTier(streakCount);
   const current = Math.max(1, Math.min(6, currentDifficultyLevel)) - 1;
@@ -32,7 +34,7 @@ export default function GameHeader({ modeId, lives, score, timeLeft, danger }: G
         {LEVELS.map((level, i) => (
           <span key={level} aria-hidden="true" className={`items-center ${i === current ? 'flex' : 'hidden lg:flex'}`}>
             {i > 0 && <span className="mx-2 hidden h-1 w-6 bg-paper/50 lg:block" />}
-            <span className={i === current ? `bg-lamp px-2 py-0.5 text-night ${status === 'arriving' ? 'streak-pop' : ''}` : ''}>{level}</span>
+            <span className={i === current ? `bg-lamp px-2 py-0.5 text-night ${status === 'arriving' ? 'streak-pop' : ''} ${dropped ? 'level-back' : ''}` : ''}>{level}</span>
           </span>
         ))}
       </div>

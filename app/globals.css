@@ -394,6 +394,45 @@
   70% { scale: 0.92; }
 }
 
+/* A dropped level: a red flash, a sign under the word that shudders, and the lit box on the level
+   strip sliding back from the station above. All of it runs while play goes on; LevelDrop unmounts it */
+.drop-flash {
+  box-shadow: inset 0 0 8rem 2rem #e5262f;
+  opacity: 0;
+  animation: drop-flash 0.7s steps(8);
+}
+
+@keyframes drop-flash {
+  20% { opacity: 1; }
+  45% { opacity: 0.6; }
+}
+
+.drop-sign {
+  animation: drop-sign 1.5s 0.08s both;
+}
+
+@keyframes drop-sign {
+  0% { opacity: 0; transform: translateY(-2rem) scale(1.2, 0.8); }
+  9% { opacity: 1; transform: translateY(0.4rem) scale(0.9, 1.12); }
+  14% { transform: translateX(-0.75rem); }
+  19% { transform: translateX(0.6rem); }
+  24% { transform: translateX(-0.35rem); }
+  30%, 86% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: translateY(1.5rem); }
+}
+
+.level-back {
+  animation: level-brick 1.6s, level-slide 0.36s steps(6) 0.2s backwards;
+}
+
+@keyframes level-brick {
+  from, to { background-color: var(--color-brick); }
+}
+
+@keyframes level-slide {
+  from { translate: 4.5rem 0; }
+}
+
 /* A streak reaching its next step */
 .streak-pop {
   animation: score-bump 0.3s steps(3);

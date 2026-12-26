@@ -43,7 +43,12 @@ function clueRects() {
 function place(width: number, height: number, u: number) {
     const word = document.querySelector('.word')?.getBoundingClientRect() ?? new DOMRect(innerWidth / 2, innerHeight / 2);
     const onScreen = (x: number) => Math.max(u, Math.min(x, innerWidth - width - u));
-    if (innerWidth < 1024) return { x: onScreen(word.right - width), y: word.bottom };
+    if (innerWidth < 1024) {
+        // A level-drop sign already hangs under the word: go under that, as far as the bottom bar allows
+        const drop = document.querySelector('[data-drop]')?.getBoundingClientRect();
+        const floor = document.querySelector('footer')?.getBoundingClientRect().top ?? innerHeight;
+        return { x: onScreen(word.right - width), y: Math.max(word.bottom, Math.min(drop?.bottom ?? 0, floor - height)) };
+    }
 
     let y = word.top - height * 0.78;
     // The station sign of a level up is another thing to keep clear of

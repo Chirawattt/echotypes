@@ -393,6 +393,22 @@ test.describe('Night train redesign', () => {
     await expect(clock).not.toHaveText('6.8', { timeout: 10000 });
   });
 
+  test('dropping a level in typing does not stop play', async ({ page }) => {
+    await serveWord(page, 'kitchen');
+    const input = await startRun(page, '/play/typing/dda/play?style=practice&time=60&level=2');
+    for (let i = 0; i < 2; i++) {
+      await input.fill('wrong');
+      await input.press('Enter');
+      await expect(input).toHaveValue('');
+    }
+    // The next word can be typed while the sign is still up
+    await input.fill('kit');
+    await expect(page.getByText('ถอยกลับสถานี')).toBeVisible();
+    await expect(page.locator('p.word')).toBeVisible();
+    await expect(input).toHaveValue('kit');
+    await expect(page.getByText('ถอยกลับสถานี')).toBeHidden({ timeout: 5000 });
+  });
+
   for (const mode of ['echo', 'memory']) {
     test(`dropping a level in ${mode} keeps the run going with a new word`, async ({ page }) => {
       await serveWord(page, 'kitchen');
@@ -402,9 +418,11 @@ test.describe('Night train redesign', () => {
         await input.fill('wrong');
         await input.press('Enter');
         await expect(page.getByLabel(`เหลือหัวใจ ${livesLeft} จาก 3`)).toBeVisible();
+        // The second miss drops the level; its sign is short-lived, so look before the answer clears
+        if (livesLeft === 1) await expect(page.getByText('ถอยกลับสถานี')).toBeVisible();
         await expect(input).toHaveValue('', { timeout: 5000 });
       }
-      await expect(page.getByText('ย้อนกลับไปสถานี')).toBeVisible();
+      await expect(page.getByText('ถอยกลับสถานี')).toBeHidden({ timeout: 5000 });
       await expect(input).toBeEnabled({ timeout: 10000 });
       await input.fill('kitchen');
       await input.press('Enter');

@@ -16,7 +16,7 @@ import GameHeader from '@/components/game/GameHeader';
 import GameModeRenderer from '@/components/game/GameModeRenderer';
 import GameInput from '@/components/game/GameInput';
 import VirtualKeyboard from '@/components/game/VirtualKeyboard';
-import LevelChangeNotification from '@/components/game/LevelChangeNotification';
+import LevelDropSign, { useLevelDrop } from '@/components/game/LevelDrop';
 import C2MasteryNotification from '@/components/game/C2MasteryNotification';
 import Segments from '@/components/game/Segments';
 import ScoreCounter from '@/components/game/ScoreCounter';
@@ -121,6 +121,8 @@ function DDAGamePlayPageContent() {
         : modeId === 'typing' ? (!hasFire ? 0 : energy < 3 ? 2 : energy < 5 ? 1 : 0)
         : answerLeft > 0 && answerLeft <= 2 ? 2
         : gameLogic.lives === 1 ? 1 : 0;
+
+    const dropped = useLevelDrop(currentDifficultyLevel);
 
     // Every fifth answer in a row, a new best, and a heartbeat while the run is close to ending
     const streak = gameLogic.streakCount;
@@ -288,6 +290,7 @@ function DDAGamePlayPageContent() {
                 lives={gameLogic.lives}
                 score={score}
                 timeLeft={gameStyle === 'practice' && selectedTime !== null ? gameLogic.timeLeft : null}
+                dropped={dropped > 0}
             />
             {rivals.any && (
                 <RivalCard
@@ -322,6 +325,7 @@ function DDAGamePlayPageContent() {
                     flashSeconds={memoryChallenge ? calculateViewTime(gameLogic.currentDifficultyLevel || 1, word.word) : PRACTICE_VIEW_SECONDS}
                     mistakes={mistakes}
                     done={status === 'arriving'}
+                    below={dropped > 0 && <LevelDropSign key={dropped} level={dropped} />}
                 />
 
                 <GameModeRenderer
@@ -348,8 +352,6 @@ function DDAGamePlayPageContent() {
                 {recordNotice === 'flying' && status === 'playing' && !rivals.crowning && <RecordCelebration onArrive={landRecord} onDone={finishRecord} />}
 
                 {rivals.crowning && status !== 'arriving' && <LeaderCelebration onDone={rivals.finishCrowning} />}
-
-                <LevelChangeNotification currentLevel={gameLogic.currentDifficultyLevel} />
 
                 <C2MasteryNotification
                     show={showC2Mastery}

@@ -18,6 +18,8 @@ export const SFX = {
     record: [[988, 0, 0.1], [1319, 0.1, 0.55], [2637, 0.1, 0.4, 'triangle', 0.1]] as Note[],
     /** One heartbeat, repeated each second while the run is close to ending. */
     heartbeat: [[110, 0, 0.12, 'triangle', 0.55, 60], [95, 0.18, 0.14, 'triangle', 0.4, 50]] as Note[],
+    /** Falling notes, for dropping a level: the opposite of a fanfare. */
+    drop: [...run([523, 415, 330], 0.1, 0.11, 'square', 0.09), [247, 0.3, 0.3, 'square', 0.09]] as Note[],
     streak: run([659, 831, 988, 1319], 0.055, 0.12, 'square', 0.09),
     /** Wheels screeching and a thud, when a streak is lost. */
     brake: [[1900, 0, 0.55, 'sawtooth', 0.07, 700], [2050, 0, 0.55, 'sawtooth', 0.05, 760], [90, 0.45, 0.25, 'square', 0.18, 45]] as Note[],
