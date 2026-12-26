@@ -5,6 +5,42 @@ import { authOptions } from '@/lib/auth';
 import { ScoreSubmission } from '@/lib/types';
 import { GameScoreData } from '@/lib/database';
 import type { Session } from 'next-auth';
+import { calculateEchoModeScore, calculateTotalScore, calculateTypingModeScore } from '@/lib/scoring';
+
+// Generous ceilings on real play
+const MAX_INT = 2_147_483_647; // the columns are INTEGER
+const MAX_RIGHT_WORDS = 20_000; // in one run; the time is the client's word, so it needs a lid of its own
+const TYPING_WORDS_PER_SECOND = 5;
+const TYPING_MISTAKES_PER_SECOND = 30; // mashing a key and Enter
+const LONGEST_WORD = 30; // the seeded words stop at 17 characters
+
+const isCount = (n: unknown) => Number.isInteger(n) && (n as number) >= 0 && (n as number) <= MAX_INT;
+
+// The score is computed in the browser, so this only refuses what no run could produce
+function isPossibleRun({ gameMode, gameStyle, score, streak, wordsCorrect, wordsIncorrect, wpm, timeSpentSeconds: t, challengeTotalScore }: ScoreSubmission) {
+  const typing = gameMode === 'typing';
+  // Echo and Memory lock the input for 1.2s after each answer, typing does not. t is rounded down.
+  if (!typing && wordsCorrect + wordsIncorrect > t + 2) return false;
+  if (typing && wordsIncorrect > TYPING_MISTAKES_PER_SECOND * (t + 1)) return false;
+  const maxRight = Math.min(MAX_RIGHT_WORDS, typing ? TYPING_WORDS_PER_SECOND * (t + 1) : t + 2);
+  if (wordsCorrect > maxRight) return false;
+  // A typing mistake takes one off wordsCorrect, so more words may have been right than it says
+  const right = typing ? Math.min(wordsCorrect + wordsIncorrect, maxRight) : wordsCorrect;
+  if (streak > right) return false;
+
+  const expectedWpm = typing && t > 0 ? Math.round(wordsCorrect / (t / 60)) : 0;
+  if (wpm !== undefined && (wpm !== expectedWpm || wpm > TYPING_WORDS_PER_SECOND * 60)) return false;
+
+  if (gameStyle === 'practice') return score === wordsCorrect && challengeTotalScore === undefined;
+
+  // The most one word can pay: hardest level, instant answer
+  const perWord = (
+    gameMode === 'echo' ? calculateEchoModeScore(5, 'C2', streak)
+    : gameMode === 'memory' ? calculateTotalScore(0, 'C2', streak)
+    : calculateTypingModeScore('x'.repeat(LONGEST_WORD), streak)
+  ).finalScore;
+  return score <= right * perWord && (challengeTotalScore === undefined || challengeTotalScore === score);
+}
 
 export async function POST(req: NextRequest) {
   try {
@@ -42,7 +78,7 @@ export async function POST(req: NextRequest) {
     }
 
     // 3. Validate and extract data
-    const rawData: GameScoreData = await req.json();
+    const rawData: GameScoreData = (await req.json().catch(() => null)) ?? {};
     
     // Map old field names to new field names for backwards compatibility
     const data: ScoreSubmission = {
@@ -59,10 +95,8 @@ export async function POST(req: NextRequest) {
   
     
     // Validate required fields
-    if (!data.gameMode || !data.gameStyle || 
-        typeof data.score !== 'number' || typeof data.streak !== 'number' ||
-        typeof data.wordsCorrect !== 'number' || typeof data.wordsIncorrect !== 'number' ||
-        typeof data.timeSpentSeconds !== 'number') {
+    if (!data.gameMode || !data.gameStyle ||
+        ![data.score, data.streak, data.wordsCorrect, data.wordsIncorrect, data.timeSpentSeconds].every(isCount)) {
       return NextResponse.json({ error: 'Invalid or missing required data' }, { status: 400 });
     }
 
@@ -70,6 +104,11 @@ export async function POST(req: NextRequest) {
     if (!['echo', 'memory', 'typing'].includes(data.gameMode) ||
         !['practice', 'challenge'].includes(data.gameStyle)) {
       return NextResponse.json({ error: 'Invalid game mode or style' }, { status: 400 });
+    }
+
+    if (!isPossibleRun(data)) {
+      console.warn('Rejected impossible score:', { userId, ...data });
+      return NextResponse.json({ error: 'Score is not possible for this run' }, { status: 400 });
     }
 
     // 4. Store individual game session (ALWAYS store every game played)
