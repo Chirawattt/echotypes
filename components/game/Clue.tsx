@@ -18,8 +18,8 @@ interface ClueProps {
 export default function Clue({ word, note, hidden = false }: ClueProps) {
   return (
     <>
-      <p className="halo -order-2 text-base font-medium text-mist sm:-order-3 sm:min-h-9 sm:text-lg" aria-live="polite">{note}</p>
-      <div className="halo -order-1 max-w-5xl">
+      <p data-clue className="halo -order-2 text-base font-medium text-mist sm:-order-3 sm:min-h-9 sm:text-lg" aria-live="polite">{note}</p>
+      <div data-clue className="halo -order-1 max-w-5xl">
         <p className="min-h-[1.5em] text-balance text-2xl font-medium leading-normal text-(--ink) short:text-xl sm:text-4xl sm:leading-normal lg:text-[min(3.25rem,7vh)] lg:leading-normal">
           {!hidden && word.meaning}
         </p>

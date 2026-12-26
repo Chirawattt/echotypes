@@ -254,7 +254,41 @@
   from { opacity: 0; }
 }
 
-/* Hidden unless it is animating, so reduced motion shows only the new total */
+/* Points popping up by the word (lib/showPoints.ts). --u is about 1% of the screen */
+.gain,
+.gain-bit {
+  position: absolute;
+}
+
+.gain {
+  color: var(--color-lamp);
+  font-family: var(--font-pixel);
+  line-height: 1;
+  white-space: nowrap;
+  text-align: center;
+  text-shadow: 0.04em 0.04em 0 var(--color-night), -0.03em 0 var(--color-night), 0 -0.03em var(--color-night);
+}
+
+.gain b,
+.gain small {
+  display: block;
+  font-weight: 400;
+  font-size: calc(var(--u) * 9);
+}
+
+.gain small {
+  color: var(--color-paper);
+  font-size: calc(var(--u) * 3);
+}
+
+.gain-bit {
+  width: calc(var(--u) * 0.9);
+  height: calc(var(--u) * 0.9);
+  margin: calc(var(--u) * -0.45);
+  background: var(--color-lamp);
+}
+
+/* A lost point. Hidden unless it is animating, so reduced motion shows only the new total */
 .score-pop {
   opacity: 0;
   animation: score-pop 0.7s steps(7);
@@ -271,10 +305,6 @@
 
 /* A streak reaching its next step */
 .streak-pop {
-  animation: score-bump 0.3s steps(3);
-}
-
-.score-bump {
   animation: score-bump 0.3s steps(3);
 }
 

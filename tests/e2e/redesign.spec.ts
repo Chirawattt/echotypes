@@ -450,12 +450,30 @@ test.describe('Night train redesign', () => {
     });
   }
 
-  test('a right answer floats its points up from the score', async ({ page }) => {
+  test('a right answer shows its points and adds them to the score', async ({ page }) => {
     await serveWord(page, 'kitchen');
     const input = await startRun(page, '/play/typing/dda/play?style=practice');
     await input.fill('kitchen');
     await input.press('Enter');
-    await expect(page.locator('.score-pop')).toHaveText('+1');
+    await expect(page.getByTestId('score-gain')).toHaveText('+1');
+    await expect(page.locator('[data-score]')).toHaveText('1');
+  });
+
+  test('a wide meaning does not send the points under the word', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'phones have no room beside the word and always use the spot under it');
+    await page.setViewportSize({ width: 1366, height: 650 });
+    await page.route('**/api/words**', (route) =>
+      route.fulfill({
+        json: { words: Array.from({ length: 30 }, (_, id) => ({ id, word: 'milk', type: 'noun', meaning: 'รับผิดชอบต่อการกระทำและผลที่ตามมาทั้งหมด', level: 'a1' })), count: 30, level: 'a1' },
+      })
+    );
+    const input = await startRun(page, '/play/typing/dda/play?style=practice');
+    await input.fill('milk');
+    await input.press('Enter');
+    const points = await page.locator('.gain').evaluate((el) => ({ top: parseFloat(el.style.top), left: parseFloat(el.style.left) }));
+    const word = (await page.locator('p.word').boundingBox())!;
+    expect(points.top).toBeLessThan(word.y);
+    expect(points.left).toBeGreaterThan(word.x + word.width / 2);
   });
 
   test('a dying fire warns with a red edge', async ({ page }) => {
@@ -472,8 +490,8 @@ test.describe('Night train redesign', () => {
     const answer = async (score: string) => {
       await input.fill('kitchen');
       await input.press('Enter');
-      await expect(page.locator('.score-pop')).toHaveText('+1');
-      await expect(page.getByText(score, { exact: true }).first()).toBeAttached();
+      await expect(page.getByTestId('score-gain')).toHaveText('+1');
+      await expect(page.locator('[data-score]')).toHaveText(score);
     };
     const end = () => page.getByRole('button', { name: 'จบเกม' }).click();
     await answer('1');
