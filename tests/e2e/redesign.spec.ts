@@ -387,9 +387,21 @@ test.describe('Night train redesign', () => {
       await expect(page.getByText('ถูกต้อง', { exact: true })).toBeHidden();
     }
     await expect(page.getByText('เตรียมเล่นต่อใน')).toBeVisible({ timeout: 10000 });
+    // From here the test says when the word has finished: the recording is too short to time a check against
+    await page.evaluate(() => {
+      const start = AudioBufferSourceNode.prototype.start;
+      AudioBufferSourceNode.prototype.start = function (...args) {
+        const ended = this.onended;
+        this.onended = null;
+        Object.assign(window, { endWord: () => ended?.call(this, new Event('ended')) });
+        start.apply(this, args);
+      };
+    });
     await expect(input).toBeVisible({ timeout: 8000 });
-    await page.waitForTimeout(250);
+    await page.waitForFunction(() => 'endWord' in window);
+    await page.waitForTimeout(1000); // longer than the recording: only waiting for its end can hold the clock
     await expect(clock).toHaveText('6.8', { timeout: 1 });
+    await page.evaluate(() => (window as unknown as { endWord: () => void }).endWord());
     await expect(clock).not.toHaveText('6.8', { timeout: 10000 });
   });
 
