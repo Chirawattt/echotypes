@@ -321,13 +321,20 @@ test.describe('Night train redesign', () => {
     await input.fill('kitchen');
     await input.press('Enter');
 
+    // The finished word holds under the station sign, and keys pressed meanwhile go nowhere
+    await expect(page.getByText('ถึงสถานี')).toBeVisible();
+    await expect(page.locator('p.word')).toHaveText('kitchen');
+    await input.fill('zzz');
+    await expect(input).toHaveValue('');
+
     await expect(page.getByRole('heading', { name: 'ได้เลื่อนระดับแล้ว' })).toBeVisible();
     await expect(page.getByText('พักหายใจสักครู่')).toBeVisible();
     await expect(input).toHaveCount(0);
     expect(await plays('/level-up')).toBe(1);
     expect(await plays('/correct')).toBe(8); // nine answers, and the fifth in a row plays its streak sound instead
-    await expect(page.getByText('เตรียมเล่นต่อใน')).toBeVisible();
+    await expect(page.getByText('เตรียมเล่นต่อใน')).toBeVisible({ timeout: 10000 });
     await expect(input).toBeFocused({ timeout: 8000 });
+    await expect(input).toHaveValue('');
     expect(before - (await secondsLeft())).toBeLessThanOrEqual(2); // the rest itself takes over 6 seconds
     await expect(page.locator('footer')).toContainText('10');
   });
@@ -349,7 +356,7 @@ test.describe('Night train redesign', () => {
     await page.waitForTimeout(500);
     await expect(page.getByText('ความหมาย', { exact: true })).toBeVisible();
     await page.evaluate(() => { (window as Window & { __ECHO_SPOKEN__?: boolean }).__ECHO_SPOKEN__ = false; });
-    await expect(page.getByText('เตรียมเล่นต่อใน')).toBeVisible();
+    await expect(page.getByText('เตรียมเล่นต่อใน')).toBeVisible({ timeout: 10000 });
     expect(await spoken()).toBe(false);
     await expect(input).toBeEnabled({ timeout: 8000 });
     await expect.poll(spoken).toBe(true);
@@ -369,7 +376,7 @@ test.describe('Night train redesign', () => {
       await page.clock.fastForward(1200); // the answer stays up this long
       await expect(page.getByText('ถูกต้อง', { exact: true })).toBeHidden();
     }
-    await expect(page.getByText('เตรียมเล่นต่อใน')).toBeVisible();
+    await expect(page.getByText('เตรียมเล่นต่อใน')).toBeVisible({ timeout: 10000 });
     await expect(input).toBeVisible({ timeout: 8000 });
     await page.waitForTimeout(250);
     await expect(clock).toHaveText('6.8', { timeout: 1 });

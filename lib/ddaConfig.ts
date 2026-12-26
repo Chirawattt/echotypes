@@ -15,3 +15,6 @@ export const ddaConfig = {
   LEVEL_UP_THRESHOLDS: [10, 15, 20, 25, 30], // คะแนนสุทธิที่ต้องได้เพื่อออกจาก A1, A2, B1, B2, C1 (ถูก +1 ผิด -2)
   LEVEL_DOWN_THRESHOLD: -3, // ตอบผิด 2 ครั้ง (หรือเทียบเท่า) เพื่อลดระดับ
 };
+
+/** How long the run holds still on the finished word after a level up, before the rest screen. */
+export const LEVEL_UP_HOLD_MS = 1950;

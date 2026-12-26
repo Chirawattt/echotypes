@@ -303,6 +303,97 @@
   from { opacity: 0; transform: translateY(-2rem); }
 }
 
+/* A new level: the finished word hops, the station sign drops in once the points are on their way */
+.word-hop {
+  display: inline-block;
+  animation: word-hop 0.3s steps(3) both;
+}
+
+@keyframes word-hop {
+  50% { translate: 0 -0.08em; }
+}
+
+.station-sign {
+  animation: station-drop 0.42s cubic-bezier(.2, 1.4, .4, 1) 0.35s both;
+}
+
+@keyframes station-drop {
+  from { opacity: 0; transform: translateY(-3rem) scale(0.8, 1.2); }
+}
+
+.spark {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin: -0.25rem;
+  opacity: 0;
+  animation: spark 0.6s ease-out forwards;
+}
+
+@keyframes spark {
+  0% { opacity: 1; translate: 0 0; }
+  60% { opacity: 1; }
+  100% { opacity: 0; translate: var(--x) var(--y); }
+}
+
+/* The rest screen. The plain styles are the arrived state, so reduced motion shows that; the
+   keyframes start from the old station */
+.loco {
+  left: 100%;
+  animation: loco-ride 1.1s steps(14) 0.45s both;
+}
+
+@keyframes loco-ride {
+  from { left: 0; }
+}
+
+.rail {
+  transform-origin: left;
+  animation: rail-fill 1.1s steps(14) 0.45s both;
+}
+
+@keyframes rail-fill {
+  from { scale: 0 1; }
+}
+
+.puff {
+  position: absolute;
+  bottom: 1.5rem;
+  width: 0.5rem;
+  height: 0.5rem;
+  background: var(--color-mist);
+  opacity: 0;
+  animation: puff 0.6s steps(6) forwards;
+}
+
+@keyframes puff {
+  from { opacity: 0.9; scale: 0.6; }
+  to { opacity: 0; scale: 1.6; translate: -1.25rem -1.5rem; }
+}
+
+.station-from {
+  animation: station-lit 1.55s;
+}
+
+@keyframes station-lit {
+  from, to { background-color: var(--color-lamp); color: var(--color-night); text-shadow: none; }
+}
+
+.station-to {
+  animation: station-dark 1.55s, station-land 0.38s steps(5) 1.55s;
+}
+
+@keyframes station-dark {
+  from, to { background-color: transparent; color: var(--color-paper); }
+}
+
+@keyframes station-land {
+  40% { scale: 1.6; }
+  70% { scale: 0.92; }
+}
+
 /* A streak reaching its next step */
 .streak-pop {
   animation: score-bump 0.3s steps(3);

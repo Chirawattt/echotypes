@@ -5,7 +5,7 @@ import { ddaConfig } from '@/lib/ddaConfig';
 import { clearC2WordHistory } from '@/lib/ddaWords';
 
 // levelUp is a rest at the new station; it leads into another countdown
-export type GameStatus = 'loading' | 'countdown' | 'playing' | 'levelUp' | 'gameOver';
+export type GameStatus = 'loading' | 'countdown' | 'playing' | 'arriving' | 'levelUp' | 'gameOver';
 
 // DDA Types
 export interface DdaState {

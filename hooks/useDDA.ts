@@ -2,7 +2,7 @@ import { trackTimeout } from '@/lib/cleanup';
 import { useCallback } from 'react';
 import { useGameStore } from '@/lib/stores/gameStore';
 import { getDdaGameSessionWords } from '@/lib/ddaWords';
-import { ddaConfig } from '@/lib/ddaConfig';
+import { ddaConfig, LEVEL_UP_HOLD_MS } from '@/lib/ddaConfig';
 
 export function useDDA({ modeId }: { modeId: string }) {
     const {
@@ -30,11 +30,16 @@ export function useDDA({ modeId }: { modeId: string }) {
 
             // Start transition - block all speech during this period
             setIsTransitioning(true);
+            // The run stays on screen while the station is reached
+            if (levelledUp) useGameStore.getState().setStatus('arriving');
 
             // Clean transition - complete word replacement
             trackTimeout(() => {
                 // Before the words change, so the first new word is not spoken during the rest
-                if (levelledUp && useGameStore.getState().status === 'playing') useGameStore.getState().setStatus('levelUp');
+                if (levelledUp) {
+                    if (useGameStore.getState().status !== 'arriving') return; // the run was left meanwhile
+                    useGameStore.getState().setStatus('levelUp');
+                }
                 try {
                     // Get fresh words for the new difficulty level
                     const newLevelWords = getDdaGameSessionWords(result.newDifficultyLevel);
@@ -64,7 +69,7 @@ export function useDDA({ modeId }: { modeId: string }) {
                     // Always ensure we exit transition state even on error
                     setIsTransitioning(false);
                 }
-            }, modeId === 'typing' ? 100 : 1200); // Echo and Memory show the answer for 1.2 seconds first
+            }, levelledUp ? LEVEL_UP_HOLD_MS : modeId === 'typing' ? 100 : 1200); // Echo and Memory show the answer for 1.2 seconds first
         }
 
         return result;

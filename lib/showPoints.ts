@@ -46,7 +46,9 @@ function place(width: number, height: number, u: number) {
     if (innerWidth < 1024) return { x: onScreen(word.right - width), y: word.bottom };
 
     let y = word.top - height * 0.78;
-    const clue = clueRects();
+    // The station sign of a level up is another thing to keep clear of
+    const sign = document.querySelector('[data-sign]')?.getBoundingClientRect();
+    const clue = sign ? [...clueRects(), sign] : clueRects();
     const level = (r: DOMRect) => r.top < y + height && r.bottom > y;
     // Past the end of the meaning, or below it when the screen ends first
     let x = onScreen(Math.max(word.right - 3 * u, ...clue.filter(level).map((r) => r.right + u)));

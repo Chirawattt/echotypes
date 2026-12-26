@@ -77,7 +77,7 @@ function DDAGamePlayPageContent() {
     // Reaching a level unlocks it as a starting station
     const { status: authStatus } = useSession();
     useEffect(() => {
-        if (status === 'playing' && authStatus !== 'loading') {
+        if ((status === 'playing' || status === 'arriving') && authStatus !== 'loading') {
             saveReachedLevel(modeId, gameStyle, currentDifficultyLevel, authStatus === 'authenticated');
         }
     }, [status, modeId, gameStyle, currentDifficultyLevel, authStatus]);
@@ -309,6 +309,7 @@ function DDAGamePlayPageContent() {
                     flash={modeId === 'memory' && gameLogic.isWordVisible ? word.word : undefined}
                     flashSeconds={memoryChallenge ? calculateViewTime(gameLogic.currentDifficultyLevel || 1, word.word) : PRACTICE_VIEW_SECONDS}
                     mistakes={mistakes}
+                    done={status === 'arriving'}
                 />
 
                 <GameModeRenderer
@@ -345,7 +346,7 @@ function DDAGamePlayPageContent() {
                         hidden={rivals.crowning}
                     />
                 )}
-                {rivals.crowning && <LeaderCelebration onDone={rivals.finishCrowning} />}
+                {rivals.crowning && status !== 'arriving' && <LeaderCelebration onDone={rivals.finishCrowning} />}
 
                 <LevelChangeNotification currentLevel={gameLogic.currentDifficultyLevel} />
 

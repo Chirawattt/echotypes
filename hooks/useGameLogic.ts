@@ -423,11 +423,18 @@ export function useGameLogic({ modeId, gameStyle, selectedTime, startLevel = dda
 
 
 
+    // The level-up sound starts as the station sign drops in, before the rest screen
+    useEffect(() => {
+        if (status !== 'arriving') return;
+        const horn = setTimeout(() => audio.playSound(audio.levelUpAudioRef), 350);
+        return () => clearTimeout(horn);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [status]);
+
     // Simple countdown logic (back to original)
     useEffect(() => {
         if (status === 'levelUp') {
             setCountdown(3);
-            audio.playSound(audio.levelUpAudioRef);
             const rest = setTimeout(() => setStatus('countdown'), 2500);
             return () => clearTimeout(rest);
         }
