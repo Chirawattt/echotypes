@@ -260,6 +260,20 @@
   animation: score-pop 0.7s steps(7);
 }
 
+/* The express sign drops in at the top streak step */
+.express {
+  animation: express 0.35s cubic-bezier(.2, 1.4, .4, 1);
+}
+
+@keyframes express {
+  from { opacity: 0; transform: translateY(-2rem); }
+}
+
+/* A streak reaching its next step */
+.streak-pop {
+  animation: score-bump 0.3s steps(3);
+}
+
 .score-bump {
   animation: score-bump 0.3s steps(3);
 }

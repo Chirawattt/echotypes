@@ -2,6 +2,7 @@ import PixelIcon from '@/components/ui/PixelIcon';
 import { useGameStore } from '@/lib/stores/gameStore';
 import { liveWpm } from '@/lib/letters';
 import { LEVELS } from '@/lib/modes';
+import { streakTier } from '@/lib/streak';
 
 interface GameHeaderProps {
   modeId: string;
@@ -14,9 +15,12 @@ interface GameHeaderProps {
 }
 
 const number = 'mr-1.5 font-pixel text-3xl leading-none text-lamp tabular-nums';
+// The streak grows and warms with each step
+const STREAK = ['', '!text-ember', '!text-ember !text-5xl', '!text-brick !text-5xl'];
 
 export default function GameHeader({ modeId, lives, score, timeLeft, danger }: GameHeaderProps) {
   const { currentDifficultyLevel, streakCount, startTime } = useGameStore();
+  const tier = streakTier(streakCount);
   const current = Math.max(1, Math.min(6, currentDifficultyLevel)) - 1;
 
   return (
@@ -32,7 +36,8 @@ export default function GameHeader({ modeId, lives, score, timeLeft, danger }: G
       </div>
 
       <div className="flex items-center gap-4 sm:gap-6">
-        <span><b className={`${number} font-normal`}>{streakCount}</b>ติดกัน</span>
+        {/* A new key on each step replays the pop */}
+        <span><b key={tier} data-testid="streak" className={`${number} inline-block font-normal ${STREAK[tier]} ${tier ? 'streak-pop' : ''}`}>{streakCount}</b>ติดกัน</span>
         {modeId === 'typing' ? (
           <>
             {timeLeft !== null && (

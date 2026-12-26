@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useParams, useSearchParams } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import { Suspense } from 'react';
@@ -25,6 +25,9 @@ import RivalCard from '@/components/game/RivalCard';
 import LeaderCelebration from '@/components/game/LeaderCelebration';
 import { useRivals } from '@/hooks/useRivals';
 import { cue, playSfx, RANK, stopSfx } from '@/lib/sfx';
+import { streakTier } from '@/lib/streak';
+import { calculateComboMultiplier, calculateStreakBonus } from '@/lib/scoring';
+import StreakWind from '@/components/game/StreakWind';
 import PixelIcon from '@/components/ui/PixelIcon';
 import { shouldOfferC2Completion } from '@/lib/ddaWords';
 import { useGameStore } from '@/lib/stores/gameStore';
@@ -124,6 +127,21 @@ function DDAGamePlayPageContent() {
     useEffect(() => {
         if (streak > 0 && streak % 5 === 0) cue(RANK.streak, () => playSfx('streak'));
     }, [streak]);
+    const rush = status === 'playing' ? streakTier(streak) : 0;
+    // Losing a streak that had sped the train up makes it brake
+    const lastStreak = useRef(streak);
+    useEffect(() => {
+        if (status === 'playing' && streak === 0 && streakTier(lastStreak.current)) {
+            useSceneStore.getState().set({ brakes: useSceneStore.getState().brakes + 1 });
+            playSfx('brake');
+        }
+        lastStreak.current = streak;
+    }, [streak, status]);
+    // What the answer just given earned for the run before it
+    const before = streak - 1;
+    const bonus = gameStyle !== 'challenge' || before < 1 ? undefined
+        : modeId === 'typing' ? `×${calculateComboMultiplier(before).toFixed(1)} streak`
+        : `+${calculateStreakBonus(before)} streak`;
     useEffect(() => {
         if (recordNotice === 'flying') cue(RANK.record, () => playSfx('record'));
     }, [recordNotice]);
@@ -146,8 +164,9 @@ function DDAGamePlayPageContent() {
             hops: score,
             arrived: status === 'gameOver' || status === 'levelUp',
             danger,
+            rush,
         });
-    }, [hasFire, energy, maxEnergy, heatLevel, score, currentDifficultyLevel, status, danger]);
+    }, [hasFire, energy, maxEnergy, heatLevel, score, currentDifficultyLevel, status, danger, rush]);
     useEffect(() => () => useSceneStore.getState().park(), []);
 
     // Virtual Keyboard Handler for Mobile Devices
@@ -258,6 +277,10 @@ function DDAGamePlayPageContent() {
             style={{ '--ink': findMode(modeId)?.ink } as React.CSSProperties}
         >
             {danger === 2 && <div aria-hidden="true" data-testid="danger-edge" className="danger-edge pointer-events-none fixed inset-0 z-50" />}
+            {rush >= 2 && <StreakWind tier={rush} />}
+            {rush === 3 && (
+                <p className="express notch pointer-events-none fixed left-1/2 top-[6.75rem] z-20 -translate-x-1/2 whitespace-nowrap bg-lamp px-4 py-0.5 font-bold text-night sm:top-[7.25rem]">ด่วนพิเศษ</p>
+            )}
             <GameHeader
                 danger={danger > 0}
                 modeId={modeId}
@@ -356,7 +379,7 @@ function DDAGamePlayPageContent() {
                             <PixelIcon name="trophy" className="size-5" />สถิติใหม่!
                         </p>
                     )}
-                    <ScoreCounter value={runScore} record={recordLanded} />
+                    <ScoreCounter value={runScore} record={recordLanded} bonus={bonus} />
                     <span className={gameStyle === 'challenge' ? 'sr-only min-[360px]:not-sr-only' : ''}>
                         {gameStyle === 'challenge' ? 'คะแนน' : modeId === 'typing' ? 'คำ หลังหักคำที่ผิด' : 'คำที่ถูก'}
                     </span>

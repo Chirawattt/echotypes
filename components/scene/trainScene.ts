@@ -227,6 +227,17 @@ export function createTrainScene(host: HTMLElement): TrainScene {
     train.add(car);
     cars.push(car);
   }
+  // the headlamp beam of a long streak: a cone widening ahead of the lamp
+  const beamShape = new T.ConeGeometry(1.5, 7, 4, 1, true).rotateZ(Math.PI / 2);
+  const beam = new T.Mesh(beamShape, new T.MeshBasicMaterial({ color: '#ffd98a', alphaHash: true, opacity: 0.4, side: T.DoubleSide }));
+  beam.position.set(7.5, 3.3, 0);
+  beam.visible = false;
+  loco.add(beam);
+
+  // sparks thrown from the wheels while braking
+  const sparks = Array.from({ length: 24 }, () => ({ mesh: box(scene, paint('#ffd98a', false), 0, -9, 0, 0.2, 0.2, 0.2), age: 9, vx: 0, vy: 0 }));
+  let nextSpark = 0, brake = 0;
+
   const glow = new T.PointLight('#ff9a4a', 30, 8);
   glow.position.set(3, 2.2, 3.6);
   scene.add(glow);
@@ -299,7 +310,7 @@ export function createTrainScene(host: HTMLElement): TrainScene {
   resize();
 
   let speed = 6, last = performance.now(), travelled = 0, untilPuff = 0, burst = 0, jolt = 0, dimmed = false;
-  const lightWindows = () => windows.forEach((m, i) => m.color.set(!dimmed && i < (state?.lit ?? 16) ? WINDOW_ON : WINDOW_OFF));
+  const lightWindows = () => windows.forEach((m, i) => m.color.set(!dimmed && !(Math.floor(brake * 10) % 2) && i < (state?.lit ?? 16) ? WINDOW_ON : WINDOW_OFF));
 
   // requestAnimationFrame stops by itself while the tab is hidden.
   renderer.setAnimationLoop((now: number) => {
@@ -310,8 +321,30 @@ export function createTrainScene(host: HTMLElement): TrainScene {
     const still = reduceMotion.matches;
     const energy = state?.energy ?? 0.5;
 
-    const cruise = still ? 1.2 : view === 'home' ? 6 : view === 'still' ? 2.5 : 5 + energy * 13 + ((state?.heat ?? 1) - 1) * 2;
-    speed += (cruise - speed) * dt * 1.4;
+    const rush = [0, 5, 12, 22][state?.rush ?? 0];
+    const cruise = still ? 1.2 : view === 'home' ? 6 : view === 'still' ? 2.5 : brake > 0 ? 1 : 5 + energy * 13 + ((state?.heat ?? 1) - 1) * 2 + rush;
+    speed += (cruise - speed) * dt * (brake > 0 ? 5 : 1.4);
+    if (brake > 0) {
+      brake = Math.max(0, brake - dt);
+      lightWindows();
+      if (brake > 0.2) {
+        const s = sparks[nextSpark++ % sparks.length];
+        s.age = 0;
+        s.vx = -3 - Math.random() * 5;
+        s.vy = 2 + Math.random() * 3;
+        s.mesh.position.set(train.position.x + [3.3, 4.9, 6.5, -1.3][nextSpark % 4], 0.5, 1.4);
+      }
+    }
+    for (const s of sparks) {
+      s.age += dt;
+      if (s.age > 0.4) {
+        s.mesh.position.y = -9;
+        continue;
+      }
+      s.vy -= 14 * dt;
+      s.mesh.position.x += s.vx * dt;
+      s.mesh.position.y += s.vy * dt;
+    }
     if (state?.arrived) speed = Math.min(speed, Math.max(0, station.position.x) * 1.1);
     const dx = speed * dt;
     travelled += dx;
@@ -378,6 +411,11 @@ export function createTrainScene(host: HTMLElement): TrainScene {
       livery.color.set(MODES.find((m) => m.id === next.mode)!.livery);
       firebox.color.set(FIRE[Math.max(0, Math.min(3, next.heat - 1))]);
       lightWindows();
+      beam.visible = next.rush === 3 && nextView === 'play';
+      if (prev && next.brakes > prev.brakes && !reduceMotion.matches) {
+        brake = 1.1;
+        jolt = 1;
+      }
       if (prev && next.hops > prev.hops && !reduceMotion.matches) {
         burst = 4;
         jolt = 1;
@@ -397,7 +435,7 @@ export function createTrainScene(host: HTMLElement): TrainScene {
       scene.traverse((o) => {
         if (o instanceof T.InstancedMesh) o.dispose();
       });
-      for (const g of [cube, ground.geometry, wheelShape, boiler.geometry, screenQuad.geometry]) g.dispose();
+      for (const g of [cube, ground.geometry, wheelShape, boiler.geometry, screenQuad.geometry, beamShape]) g.dispose();
       for (const m of [...materials.values(), ...windows, livery, firebox, post]) m.dispose();
       target.dispose();
       renderer.dispose();
