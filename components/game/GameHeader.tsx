@@ -23,22 +23,32 @@ export default function GameHeader({ modeId, lives, score, timeLeft, danger }: G
   const tier = streakTier(streakCount);
   const current = Math.max(1, Math.min(6, currentDifficultyLevel)) - 1;
 
+  // Equal outer columns keep the hearts on the middle of the screen
   return (
-    <section className="flex w-full items-center justify-between gap-4 px-4 py-2 font-medium sm:px-8">
+    <section className="grid w-full grid-cols-[1fr_auto_1fr] items-center gap-3 px-4 py-2 font-medium sm:px-8">
       <div className="flex items-center font-pixel text-2xl leading-none">
         <span className="sr-only">Level {LEVELS[current]}</span>
         {LEVELS.map((level, i) => (
-          <span key={level} aria-hidden="true" className={`items-center ${i === current ? 'flex' : 'hidden md:flex'}`}>
-            {i > 0 && <span className="mx-2 hidden h-1 w-6 bg-paper/50 md:block" />}
+          <span key={level} aria-hidden="true" className={`items-center ${i === current ? 'flex' : 'hidden lg:flex'}`}>
+            {i > 0 && <span className="mx-2 hidden h-1 w-6 bg-paper/50 lg:block" />}
             <span className={i === current ? 'bg-lamp px-2 py-0.5 text-night' : ''}>{level}</span>
           </span>
         ))}
       </div>
 
-      <div className="flex items-center gap-4 sm:gap-6">
+      {/* Hearts sit mid-screen, above the word, where the eyes already are */}
+      <div>
+        {modeId !== 'typing' && (
+          <span role="img" aria-label={`เหลือหัวใจ ${lives} จาก 3`} className={`flex gap-1.5 text-brick sm:gap-2 ${danger ? 'shake' : ''}`}>
+            {[0, 1, 2].map((i) => <PixelIcon key={i} name={i < lives ? 'heart' : 'heartEmpty'} />)}
+          </span>
+        )}
+      </div>
+
+      <div className="flex items-center justify-end gap-4 sm:gap-6">
         {/* A new key on each step replays the pop */}
         <span><b key={tier} data-testid="streak" className={`${number} inline-block font-normal ${STREAK[tier]} ${tier ? 'streak-pop' : ''}`}>{streakCount}</b>ติดกัน</span>
-        {modeId === 'typing' ? (
+        {modeId === 'typing' && (
           <>
             {timeLeft !== null && (
               <span><b className={`${number} font-normal ${timeLeft <= 10 ? '!text-brick' : ''}`}>{timeLeft}</b>วินาที</span>
@@ -46,10 +56,6 @@ export default function GameHeader({ modeId, lives, score, timeLeft, danger }: G
             {/* The page re-renders every second while a run is on, which is what keeps this current. */}
             <span><b className={`${number} font-normal`}>{liveWpm(score, startTime, Date.now())}</b>WPM</span>
           </>
-        ) : (
-          <span role="img" aria-label={`เหลือหัวใจ ${lives} จาก 3`} className={`flex gap-1 text-brick ${danger ? 'shake' : ''}`}>
-            {[0, 1, 2].map((i) => <PixelIcon key={i} name={i < lives ? 'heart' : 'heartEmpty'} />)}
-          </span>
         )}
       </div>
     </section>
