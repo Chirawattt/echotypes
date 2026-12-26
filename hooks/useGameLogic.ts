@@ -66,6 +66,8 @@ export function useGameLogic({ modeId, gameStyle, selectedTime, startLevel = dda
     const [usedSpeakAgain, setUsedSpeakAgain] = useState(false);
     // What became of this run's score; null when there is no account to save it to
     const [scoreSave, setScoreSave] = useState<'saving' | 'saved' | 'failed' | null>(null);
+    // The run just finished, so a guest can still save it after signing in
+    const [finishedRun, setFinishedRun] = useState<GameScoreData | null>(null);
     // The best this run went past, or null when it beat nothing
     const [beatenBest, setBeatenBest] = useState<number | null>(null);
     
@@ -662,18 +664,19 @@ export function useGameLogic({ modeId, gameStyle, selectedTime, startLevel = dda
 
             // Submit score to database if user is authenticated
             setScoreSave(session?.user ? 'saving' : null);
+            const scoreData: GameScoreData = {
+                gameMode: modeId as 'echo' | 'memory' | 'typing',
+                gameStyle: gameStyle,
+                score: gameStyle === 'challenge' ? capturedState.finalTotalChallengeScore : capturedState.finalWordsTypedCount,
+                highestStreak: capturedState.finalBestStreak,
+                wordsCorrect: capturedState.finalWordsTypedCount,
+                wordsIncorrect: capturedState.finalIncorrectWords.length,
+                timeSpentSeconds: timeSpentSeconds,
+                ...(modeId === 'typing' && { wpm: currentWPM }),
+                ...(gameStyle === 'challenge' && { challengeTotalScore: capturedState.finalTotalChallengeScore }),
+            };
+            setFinishedRun(scoreData);
             if (session?.user) {
-                const scoreData: GameScoreData = {
-                    gameMode: modeId as 'echo' | 'memory' | 'typing',
-                    gameStyle: gameStyle,
-                    score: gameStyle === 'challenge' ? capturedState.finalTotalChallengeScore : capturedState.finalWordsTypedCount,
-                    highestStreak: capturedState.finalBestStreak,
-                    wordsCorrect: capturedState.finalWordsTypedCount,
-                    wordsIncorrect: capturedState.finalIncorrectWords.length,
-                    timeSpentSeconds: timeSpentSeconds,
-                    ...(modeId === 'typing' && { wpm: currentWPM }),
-                    ...(gameStyle === 'challenge' && { challengeTotalScore: capturedState.finalTotalChallengeScore }),
-                };
                 
 
                 // Submit score asynchronously
@@ -780,6 +783,7 @@ export function useGameLogic({ modeId, gameStyle, selectedTime, startLevel = dda
         totalChallengeScore, lastScoreCalculation, usedSpeakAgain, totalWordsPlayed,
         timeSpent, // Add timeSpent to return object
         scoreSave,
+        finishedRun,
         beatenBest,
         databaseBestStreak, // Mode+style specific best streak from database
         bestWpmAllStyles, // Best WPM across all styles for typing mode

@@ -17,6 +17,8 @@ import GameModeRenderer from '@/components/game/GameModeRenderer';
 import GameInput from '@/components/game/GameInput';
 import VirtualKeyboard from '@/components/game/VirtualKeyboard';
 import LevelDropSign, { useLevelDrop } from '@/components/game/LevelDrop';
+import ResumedResults from '@/components/game/ResumedResults';
+import { clearKeptRun, KeptRun, readKeptRun } from '@/lib/keptRun';
 import C2MasteryNotification from '@/components/game/C2MasteryNotification';
 import Segments from '@/components/game/Segments';
 import ScoreCounter from '@/components/game/ScoreCounter';
@@ -73,6 +75,11 @@ function DDAGamePlayPageContent() {
     const { status, score, energy, maxEnergy, heatLevel, currentDifficultyLevel } = gameLogic;
     const mistakes = useGameStore((s) => s.incorrectWords.length);
     const hasFire = modeId === 'typing' && gameStyle === 'challenge';
+
+    // A new run gives up on the one a guest was holding on to
+    useEffect(() => {
+        if (status === 'loading' || status === 'countdown') clearKeptRun();
+    }, [status]);
 
     // Reaching a level unlocks it as a starting station
     const { status: authStatus } = useSession();
@@ -263,6 +270,7 @@ function DDAGamePlayPageContent() {
                 timeSpent={gameLogic.timeSpent}
                 scoreSave={gameLogic.scoreSave}
                 beatenBest={gameLogic.beatenBest}
+                finishedRun={gameLogic.finishedRun}
             />
         );
     }
@@ -395,10 +403,24 @@ function DDAGamePlayPageContent() {
     );
 }
 
+// Back from signing in (?resume=1) the kept results show again; otherwise a run starts
+function PlayOrResume() {
+    const resume = useSearchParams().get('resume') === '1';
+    // Read after mounting: the server has no tab storage to match
+    const [kept, setKept] = useState<KeptRun | null>();
+    useEffect(() => {
+        if (resume) setKept(readKeptRun());
+    }, [resume]);
+
+    if (!resume || kept === null) return <DDAGamePlayPageContent />;
+    if (!kept) return <main id="page-main" className="min-h-dvh" />;
+    return <ResumedResults run={kept} />;
+}
+
 export default function DDAGamePlayPage() {
     return (
         <Suspense fallback={<main id="page-main" className="min-h-dvh" />}>
-            <DDAGamePlayPageContent />
+            <PlayOrResume />
         </Suspense>
     );
 }

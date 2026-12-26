@@ -2,6 +2,7 @@
 
 import React, { createContext, useContext } from 'react';
 import { SessionProvider, useSession, signIn, signOut } from 'next-auth/react';
+import { readKeptRun, signInBackTo } from '@/lib/keptRun';
 
 interface AuthContextType {
   session: ReturnType<typeof useSession>['data'];
@@ -17,7 +18,10 @@ function AuthContextProvider({ children }: { children: React.ReactNode }) {
   const { data: session, status } = useSession();
 
   const handleSignIn = async () => {
-    await signIn('google');
+    // From a finished run's own page, signing in comes back to its results
+    const kept = readKeptRun();
+    const onItsPage = kept && !kept.sent && kept.path.split('?')[0] === window.location.pathname;
+    await (onItsPage ? signInBackTo(kept.path) : signIn('google'));
   };
 
   const handleSignOut = async () => {
