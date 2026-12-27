@@ -30,6 +30,7 @@ import { NextRequest } from "next/server";
 import { GET, POST } from "@/app/api/scores/route";
 import { getServerSession } from "next-auth/next";
 import type { Session } from "next-auth";
+import { calculateEchoModeScore, calculateTotalScore, calculateTypingModeScore } from "@/lib/scoring";
 
 // Mock dependencies
 jest.mock("next-auth/next", () => ({
@@ -185,7 +186,7 @@ describe("/api/scores API Integration", () => {
     const validScoreData = {
       gameMode: "echo",
       gameStyle: "practice",
-      score: 150,
+      score: 15,
       highestStreak: 8,
       wordsCorrect: 15,
       wordsIncorrect: 2,
@@ -296,6 +297,89 @@ describe("/api/scores API Integration", () => {
       expect(response.status).toBe(500);
       expect(data).toEqual({ error: "Internal Server Error" });
       errSpy.mockRestore();
+    });
+  });
+
+  describe("POST /api/scores refuses impossible runs", () => {
+    let insert: jest.Mock;
+
+    beforeEach(() => {
+      mockGetServerSession.mockResolvedValue(mockSession);
+      const chain = createChain({
+        single: Promise.resolve({ data: { name: "Test User", score: 0 }, error: null }),
+      });
+      insert = chain.insert;
+      (mockedSupabase.from as unknown as jest.Mock).mockReturnValue(chain);
+      jest.spyOn(console, "warn").mockImplementation(() => {});
+    });
+
+    const post = (body: object) =>
+      POST({ json: async () => body } as unknown as NextRequest);
+
+    // 10 right answers in a row, each at C2 and answered instantly: the best a real run can pay
+    const best = (pay: (streak: number) => number) =>
+      Array.from({ length: 10 }, (_, streak) => pay(streak)).reduce((a, b) => a + b);
+    const challengeScore = {
+      echo: best((s) => calculateEchoModeScore(5, "C2", s).finalScore),
+      memory: best((s) => calculateTotalScore(0, "C2", s).finalScore),
+      typing: best((s) => calculateTypingModeScore("thought-provoking", s).finalScore),
+    };
+
+    const run = (gameMode: keyof typeof challengeScore, gameStyle: string) => {
+      const score = gameStyle === "practice" ? 10 : challengeScore[gameMode];
+      return {
+        gameMode,
+        gameStyle,
+        score,
+        highestStreak: 10,
+        wordsCorrect: 10,
+        wordsIncorrect: 3,
+        timeSpentSeconds: 30,
+        ...(gameMode === "typing" && { wpm: 20 }),
+        ...(gameStyle === "challenge" && { challengeTotalScore: score }),
+      };
+    };
+
+    const runs = (["echo", "memory", "typing"] as const).flatMap((mode) =>
+      ["practice", "challenge"].map((style) => [mode, style] as const)
+    );
+
+    it.each(runs)("accepts an honest %s %s run", async (mode, style) => {
+      expect((await post(run(mode, style))).status).toBe(200);
+      expect(insert).toHaveBeenCalled();
+    });
+
+    it("accepts a typing run whose mistakes took every word back", async () => {
+      const response = await post({ ...run("typing", "challenge"), wordsCorrect: 0, wordsIncorrect: 10, wpm: 0 });
+      expect(response.status).toBe(200);
+    });
+
+    it("accepts a run ended before the first second", async () => {
+      const response = await post({
+        ...run("echo", "practice"),
+        score: 1, highestStreak: 1, wordsCorrect: 1, wordsIncorrect: 0, timeSpentSeconds: 0,
+      });
+      expect(response.status).toBe(200);
+    });
+
+    it.each([
+      ["a negative number", run("echo", "practice"), { wordsIncorrect: -1 }],
+      ["a fraction", run("echo", "challenge"), { score: 1.5, challengeTotalScore: 1.5 }],
+      ["a non-finite number", run("echo", "practice"), { timeSpentSeconds: Infinity }],
+      ["a number sent as text", run("echo", "practice"), { score: "10" }],
+      ["more answers than the time allows", run("memory", "practice"), { timeSpentSeconds: 5 }],
+      ["typing faster than anyone can", run("typing", "practice"), { timeSpentSeconds: 0, wpm: 0 }],
+      ["more words than one run holds", run("typing", "practice"), { score: 20001, wordsCorrect: 20001, timeSpentSeconds: 100000, wpm: 12 }],
+      ["a streak longer than the right answers", run("echo", "practice"), { highestStreak: 11 }],
+      ["a practice score above the words", run("echo", "practice"), { score: 11 }],
+      ["a challenge score above the maximum", run("echo", "challenge"), { score: 999999, challengeTotalScore: 999999 }],
+      ["mistakes padded to raise the typing maximum", run("typing", "challenge"), { score: 200000, challengeTotalScore: 200000, wordsIncorrect: 900 }],
+      ["mistakes made faster than anyone can type", run("typing", "practice"), { wordsIncorrect: 100000 }],
+      ["a challenge total that differs from the score", run("echo", "challenge"), { challengeTotalScore: 999999 }],
+      ["a made-up wpm", run("typing", "practice"), { wpm: 250 }],
+    ])("answers 400 to %s", async (_, honest, forged) => {
+      expect((await post({ ...honest, ...forged })).status).toBe(400);
+      expect(insert).not.toHaveBeenCalled();
     });
   });
 });
