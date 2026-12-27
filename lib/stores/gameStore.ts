@@ -5,7 +5,7 @@ import { ddaConfig } from '@/lib/ddaConfig';
 import { clearC2WordHistory } from '@/lib/ddaWords';
 
 // levelUp is a rest at the new station; it leads into another countdown
-export type GameStatus = 'loading' | 'countdown' | 'playing' | 'levelUp' | 'gameOver';
+export type GameStatus = 'loading' | 'countdown' | 'playing' | 'arriving' | 'levelUp' | 'gameOver';
 
 // DDA Types
 export interface DdaState {
@@ -279,7 +279,7 @@ export const useGameStore = create<GameState>((set, get) => ({
         const {
             PERFORMANCE_ON_CORRECT,
             PERFORMANCE_ON_INCORRECT,
-            LEVEL_UP_THRESHOLD,
+            LEVEL_UP_THRESHOLDS,
             LEVEL_DOWN_THRESHOLD,
             MAX_DIFFICULTY_LEVEL,
             MIN_DIFFICULTY_LEVEL
@@ -292,7 +292,8 @@ export const useGameStore = create<GameState>((set, get) => ({
         let newDifficultyLevel = state.currentDifficultyLevel;
         let levelChanged = false;
 
-        // ตรวจสอบเงื่อนไข Level Up
+        // ตรวจสอบเงื่อนไข Level Up (C2 ไม่มีระดับถัดไป ใช้ค่าสุดท้ายไว้จำกัดคะแนน)
+        const LEVEL_UP_THRESHOLD = LEVEL_UP_THRESHOLDS[state.currentDifficultyLevel - 1] ?? LEVEL_UP_THRESHOLDS[LEVEL_UP_THRESHOLDS.length - 1];
         if (newPerformanceScore >= LEVEL_UP_THRESHOLD && newDifficultyLevel < MAX_DIFFICULTY_LEVEL) {
             newDifficultyLevel++;
             newPerformanceScore = 0; // รีเซ็ตคะแนนเมื่อเลเวลอัพ

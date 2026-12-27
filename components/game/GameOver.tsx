@@ -8,8 +8,10 @@ import { playWord } from "@/lib/wordAudio";
 import Loading from "@/components/ui/Loading";
 import CountUp from "@/components/game/CountUp";
 import { playSfx, stopSfx } from "@/lib/sfx";
+import SaveScore from "@/components/game/SaveScore";
+import type { GameScoreData } from "@/lib/database";
 
-export default function GameOver({ modeId, handleRestartGame, handleHomeNavigation, gameStyle, totalChallengeScore, sessionBestStreak, bestWpmAllStyles, bestStreakAllStyles, timeSpent, scoreSave, beatenBest }: {
+export default function GameOver({ modeId, handleRestartGame, handleHomeNavigation, gameStyle, totalChallengeScore, sessionBestStreak, bestWpmAllStyles, bestStreakAllStyles, timeSpent, scoreSave, beatenBest, finishedRun }: {
     modeId: string;
     handleRestartGame: () => void;
     handleHomeNavigation?: () => void;
@@ -22,10 +24,12 @@ export default function GameOver({ modeId, handleRestartGame, handleHomeNavigati
     timeSpent?: { minutes: number; seconds: number };
     scoreSave?: 'saving' | 'saved' | 'failed' | null;
     beatenBest?: number | null;
+    /** What a guest would save after signing in. */
+    finishedRun?: GameScoreData | null;
 }) {
 
     const router = useRouter();
-    const { wpm, score, correctCount, highScore, incorrectWords, getModeStats } = useGameStore();
+    const { wpm, score, correctCount, highScore, incorrectWords, modeStats, getModeStats } = useGameStore();
 
     // Get mode-specific statistics (still needed for personal best in some modes)
     const currentModeStats = getModeStats(modeId as 'echo' | 'memory' | 'typing');
@@ -151,10 +155,18 @@ export default function GameOver({ modeId, handleRestartGame, handleHomeNavigati
 
             {scoreSave === 'saving' ? (
                 <Loading label="กำลังบันทึกคะแนน" className="halo mt-4" />
-            ) : scoreSave && (
+            ) : scoreSave ? (
                 <p role="status" className="halo mt-4 text-center">
                     {scoreSave === 'saved' ? 'บันทึกคะแนนแล้ว' : 'บันทึกคะแนนไม่สำเร็จ เช็กอินเทอร์เน็ตแล้วลองเล่นรอบใหม่'}
                 </p>
+            ) : finishedRun && (
+                <SaveScore
+                    run={{
+                        save: finishedRun,
+                        view: { modeId, gameStyle, totalChallengeScore, sessionBestStreak, bestWpmAllStyles, bestStreakAllStyles, timeSpent: displayTimeSpent, beatenBest },
+                        store: { wpm, score, correctCount, highScore, incorrectWords, modeStats },
+                    }}
+                />
             )}
 
             <div className="mt-5 flex flex-wrap gap-3 short:mt-3">

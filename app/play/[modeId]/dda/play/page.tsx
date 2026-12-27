@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useParams, useSearchParams } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import { Suspense } from 'react';
@@ -16,7 +16,9 @@ import GameHeader from '@/components/game/GameHeader';
 import GameModeRenderer from '@/components/game/GameModeRenderer';
 import GameInput from '@/components/game/GameInput';
 import VirtualKeyboard from '@/components/game/VirtualKeyboard';
-import LevelChangeNotification from '@/components/game/LevelChangeNotification';
+import LevelDropSign, { useLevelDrop } from '@/components/game/LevelDrop';
+import ResumedResults from '@/components/game/ResumedResults';
+import { clearKeptRun, KeptRun, readKeptRun } from '@/lib/keptRun';
 import C2MasteryNotification from '@/components/game/C2MasteryNotification';
 import Segments from '@/components/game/Segments';
 import ScoreCounter from '@/components/game/ScoreCounter';
@@ -25,6 +27,9 @@ import RivalCard from '@/components/game/RivalCard';
 import LeaderCelebration from '@/components/game/LeaderCelebration';
 import { useRivals } from '@/hooks/useRivals';
 import { cue, playSfx, RANK, stopSfx } from '@/lib/sfx';
+import { streakTier } from '@/lib/streak';
+import { calculateComboMultiplier, calculateStreakBonus } from '@/lib/scoring';
+import StreakWind from '@/components/game/StreakWind';
 import PixelIcon from '@/components/ui/PixelIcon';
 import { shouldOfferC2Completion } from '@/lib/ddaWords';
 import { useGameStore } from '@/lib/stores/gameStore';
@@ -63,17 +68,23 @@ function DDAGamePlayPageContent() {
         modeId, 
         gameStyle,
         selectedTime: selectedTime,
-        startLevel: toLevel(searchParams.get('level'))
+        // Challenge scores compare, so every challenge run starts at A1 whatever the address says
+        startLevel: gameStyle === 'practice' ? toLevel(searchParams.get('level')) : 1
     });
     
     const { status, score, energy, maxEnergy, heatLevel, currentDifficultyLevel } = gameLogic;
     const mistakes = useGameStore((s) => s.incorrectWords.length);
     const hasFire = modeId === 'typing' && gameStyle === 'challenge';
 
+    // A new run gives up on the one a guest was holding on to
+    useEffect(() => {
+        if (status === 'loading' || status === 'countdown') clearKeptRun();
+    }, [status]);
+
     // Reaching a level unlocks it as a starting station
     const { status: authStatus } = useSession();
     useEffect(() => {
-        if (status === 'playing' && authStatus !== 'loading') {
+        if ((status === 'playing' || status === 'arriving') && authStatus !== 'loading') {
             saveReachedLevel(modeId, gameStyle, currentDifficultyLevel, authStatus === 'authenticated');
         }
     }, [status, modeId, gameStyle, currentDifficultyLevel, authStatus]);
@@ -118,11 +129,28 @@ function DDAGamePlayPageContent() {
         : answerLeft > 0 && answerLeft <= 2 ? 2
         : gameLogic.lives === 1 ? 1 : 0;
 
+    const dropped = useLevelDrop(currentDifficultyLevel);
+
     // Every fifth answer in a row, a new best, and a heartbeat while the run is close to ending
     const streak = gameLogic.streakCount;
     useEffect(() => {
         if (streak > 0 && streak % 5 === 0) cue(RANK.streak, () => playSfx('streak'));
     }, [streak]);
+    const rush = status === 'playing' ? streakTier(streak) : 0;
+    // Losing a streak that had sped the train up makes it brake
+    const lastStreak = useRef(streak);
+    useEffect(() => {
+        if (status === 'playing' && streak === 0 && streakTier(lastStreak.current)) {
+            useSceneStore.getState().set({ brakes: useSceneStore.getState().brakes + 1 });
+            playSfx('brake');
+        }
+        lastStreak.current = streak;
+    }, [streak, status]);
+    // What the answer just given earned for the run before it
+    const before = streak - 1;
+    const bonus = gameStyle !== 'challenge' || before < 1 ? undefined
+        : modeId === 'typing' ? `×${calculateComboMultiplier(before).toFixed(1)} streak`
+        : `+${calculateStreakBonus(before)} streak`;
     useEffect(() => {
         if (recordNotice === 'flying') cue(RANK.record, () => playSfx('record'));
     }, [recordNotice]);
@@ -145,8 +173,9 @@ function DDAGamePlayPageContent() {
             hops: score,
             arrived: status === 'gameOver' || status === 'levelUp',
             danger,
+            rush,
         });
-    }, [hasFire, energy, maxEnergy, heatLevel, score, currentDifficultyLevel, status, danger]);
+    }, [hasFire, energy, maxEnergy, heatLevel, score, currentDifficultyLevel, status, danger, rush]);
     useEffect(() => () => useSceneStore.getState().park(), []);
 
     // Virtual Keyboard Handler for Mobile Devices
@@ -241,6 +270,7 @@ function DDAGamePlayPageContent() {
                 timeSpent={gameLogic.timeSpent}
                 scoreSave={gameLogic.scoreSave}
                 beatenBest={gameLogic.beatenBest}
+                finishedRun={gameLogic.finishedRun}
             />
         );
     }
@@ -257,13 +287,30 @@ function DDAGamePlayPageContent() {
             style={{ '--ink': findMode(modeId)?.ink } as React.CSSProperties}
         >
             {danger === 2 && <div aria-hidden="true" data-testid="danger-edge" className="danger-edge pointer-events-none fixed inset-0 z-50" />}
+            {rush >= 2 && <StreakWind tier={rush} />}
+            {/* Phones hang the express sign on the left, clear of the rival card's line */}
+            {rush === 3 && (
+                <p className="express notch pointer-events-none fixed left-2 top-[6.75rem] z-20 whitespace-nowrap bg-lamp px-2 py-0.5 text-sm font-bold text-night sm:left-1/2 sm:top-[7.25rem] sm:-translate-x-1/2 sm:px-4 sm:text-base">ด่วนพิเศษ</p>
+            )}
             <GameHeader
                 danger={danger > 0}
                 modeId={modeId}
                 lives={gameLogic.lives}
                 score={score}
                 timeLeft={gameStyle === 'practice' && selectedTime !== null ? gameLogic.timeLeft : null}
+                dropped={dropped > 0}
             />
+            {rivals.any && (
+                <RivalCard
+                    ahead={rivals.ahead}
+                    next={rivals.next}
+                    toGo={rivals.toGo}
+                    progress={rivals.progress}
+                    passed={rivals.passed}
+                    unit={gameStyle === 'challenge' ? 'คะแนน' : 'คำ'}
+                    hidden={rivals.crowning}
+                />
+            )}
 
             {/* The empty space is split unevenly so the word lands mid-screen but just above the train */}
             <section className="relative flex w-full flex-1 flex-col items-center gap-1 px-4 pb-1 short:gap-0 text-center before:-order-2 before:grow after:grow-[4.5] short:after:grow-[8] sm:gap-2 sm:pt-[3vh] sm:after:grow-[2.5] sm:after:basis-[16vh]">
@@ -285,6 +332,8 @@ function DDAGamePlayPageContent() {
                     flash={modeId === 'memory' && gameLogic.isWordVisible ? word.word : undefined}
                     flashSeconds={memoryChallenge ? calculateViewTime(gameLogic.currentDifficultyLevel || 1, word.word) : PRACTICE_VIEW_SECONDS}
                     mistakes={mistakes}
+                    done={status === 'arriving'}
+                    below={dropped > 0 && <LevelDropSign key={dropped} level={dropped} />}
                 />
 
                 <GameModeRenderer
@@ -310,20 +359,7 @@ function DDAGamePlayPageContent() {
 
                 {recordNotice === 'flying' && status === 'playing' && !rivals.crowning && <RecordCelebration onArrive={landRecord} onDone={finishRecord} />}
 
-                {rivals.any && (
-                    <RivalCard
-                        ahead={rivals.ahead}
-                        next={rivals.next}
-                        toGo={rivals.toGo}
-                        progress={rivals.progress}
-                        passed={rivals.passed}
-                        unit={gameStyle === 'challenge' ? 'คะแนน' : 'คำ'}
-                        hidden={rivals.crowning}
-                    />
-                )}
-                {rivals.crowning && <LeaderCelebration onDone={rivals.finishCrowning} />}
-
-                <LevelChangeNotification currentLevel={gameLogic.currentDifficultyLevel} />
+                {rivals.crowning && status !== 'arriving' && <LeaderCelebration onDone={rivals.finishCrowning} />}
 
                 <C2MasteryNotification
                     show={showC2Mastery}
@@ -355,7 +391,7 @@ function DDAGamePlayPageContent() {
                             <PixelIcon name="trophy" className="size-5" />สถิติใหม่!
                         </p>
                     )}
-                    <ScoreCounter value={runScore} record={recordLanded} />
+                    <ScoreCounter value={runScore} record={recordLanded} bonus={bonus} />
                     <span className={gameStyle === 'challenge' ? 'sr-only min-[360px]:not-sr-only' : ''}>
                         {gameStyle === 'challenge' ? 'คะแนน' : modeId === 'typing' ? 'คำ หลังหักคำที่ผิด' : 'คำที่ถูก'}
                     </span>
@@ -367,10 +403,24 @@ function DDAGamePlayPageContent() {
     );
 }
 
+// Back from signing in (?resume=1) the kept results show again; otherwise a run starts
+function PlayOrResume() {
+    const resume = useSearchParams().get('resume') === '1';
+    // Read after mounting: the server has no tab storage to match
+    const [kept, setKept] = useState<KeptRun | null>();
+    useEffect(() => {
+        if (resume) setKept(readKeptRun());
+    }, [resume]);
+
+    if (!resume || kept === null) return <DDAGamePlayPageContent />;
+    if (!kept) return <main id="page-main" className="min-h-dvh" />;
+    return <ResumedResults run={kept} />;
+}
+
 export default function DDAGamePlayPage() {
     return (
         <Suspense fallback={<main id="page-main" className="min-h-dvh" />}>
-            <DDAGamePlayPageContent />
+            <PlayOrResume />
         </Suspense>
     );
 }

@@ -57,6 +57,14 @@ export const authOptions: any = {
         // The client will read this timestamp via localStorage
         return `${baseUrl}?loginTimestamp=${Date.now()}`;
       }
+      // A guest who signed in from a finished run goes back to its results. Nothing else is honoured
+      try {
+        const target = new URL(url, baseUrl);
+        const resume = target.origin === new URL(baseUrl).origin && target.pathname.startsWith('/play/') && target.searchParams.get('resume') === '1';
+        if (resume) return target.href;
+      } catch {
+        // not an address at all
+      }
       return baseUrl;
     },
     // eslint-disable-next-line @typescript-eslint/no-explicit-any

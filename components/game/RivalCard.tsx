@@ -17,14 +17,17 @@ const Rank = ({ rank }: { rank: number }) => (
   <span className="bg-paper px-1.5 font-pixel text-base leading-none text-night sm:text-xl sm:leading-none">#{rank}</span>
 );
 
-/** The next player to beat, flush with the right edge. One line on phones, stacked on wider screens. */
+/**
+ * The next player to beat, flush with the right edge. Phones have no free corner, so there it takes a
+ * line of its own under the header (a taller face hangs over what is below); wider screens float it.
+ */
 export default function RivalCard({ ahead, next, toGo, progress, passed, unit, hidden }: Props) {
   const leading = !next && !passed;
   const close = !!next && !passed && progress >= 0.8;
   const lit = Math.min(10, Math.floor(progress * 10));
 
   return (
-    <div data-rival-card className={`pointer-events-none fixed right-0 top-24 z-30 sm:top-36 ${hidden ? 'invisible' : ''}`}>
+    <div data-rival-card className={`pointer-events-none relative z-30 h-9 self-end sm:fixed sm:right-0 sm:top-36 sm:h-auto ${hidden ? 'invisible' : ''}`}>
       {leading && (
         <>
           <span className="crown-loop absolute -top-11 left-1/2 z-10 -ml-8 hidden h-[45px] w-[63px] sm:block"><Crown className="h-full w-full" /></span>

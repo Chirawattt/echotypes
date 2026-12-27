@@ -20,6 +20,10 @@ interface GameInputProps {
     flashSeconds?: number;
     /** Goes up by one per wrong answer; each step shakes the word. */
     mistakes: number;
+    /** The word that reached a new level: it turns green and hops. */
+    done?: boolean;
+    /** Hangs under the word without moving it. */
+    below?: React.ReactNode;
 }
 
 const letterStyle = {
@@ -32,7 +36,7 @@ const letterStyle = {
 const caret = 'absolute inset-x-[4%] bottom-[0.12em] h-[3px] bg-lamp outline-1 outline-night sm:h-1 sm:outline-2';
 
 const GameInput = forwardRef<HTMLInputElement, GameInputProps>(({
-    userInput, onInputChange, onSubmit, isWrong, isCorrect, isTransitioning, isDisabled, target, flash, flashSeconds, mistakes,
+    userInput, onInputChange, onSubmit, isWrong, isCorrect, isTransitioning, isDisabled, target, flash, flashSeconds, mistakes, done = false, below,
 }, ref) => {
     const { isMobile } = useDeviceDetection();
     const form = useRef<HTMLFormElement>(null);
@@ -63,14 +67,14 @@ const GameInput = forwardRef<HTMLInputElement, GameInputProps>(({
     const length = Math.max(overlay?.length ?? 0, userInput.length, 7);
 
     return (
-        <form ref={form} onSubmit={onSubmit} className="w-full" style={{ '--n': length } as React.CSSProperties}>
+        <form ref={form} onSubmit={onSubmit} className="relative w-full" style={{ '--n': length } as React.CSSProperties}>
             <div ref={box} className="relative mx-auto flex max-w-full justify-center">
                 {target !== undefined && (
-                    <p className={`word ${isTransitioning ? 'invisible' : ''}`} aria-label={target}>
+                    <p className={`word ${done ? 'text-leaf' : isTransitioning ? 'invisible' : ''}`} aria-label={target}>
                         {letterStates(target, userInput).map(({ char, state }, i) => (
-                            <span key={i} className={`relative ${letterStyle[state]}`}>
+                            <span key={i} className={`relative ${done ? 'word-hop' : letterStyle[state]}`} style={done ? { animationDelay: `${i * 35}ms` } : undefined}>
                                 {char}
-                                {i === userInput.length && <span className={`cursor-blink ${caret}`} />}
+                                {!done && i === userInput.length && <span className={`cursor-blink ${caret}`} />}
                             </span>
                         ))}
                     </p>
@@ -84,7 +88,7 @@ const GameInput = forwardRef<HTMLInputElement, GameInputProps>(({
                     </>
                 )}
                 {overlay === undefined && (
-                    <p aria-hidden="true" className={`word ${isWrong ? 'text-brick' : isCorrect ? 'text-leaf' : 'text-lamp'}`}>
+                    <p aria-hidden="true" className={`word ${done ? 'word-hop' : ''} ${isWrong ? 'text-brick' : isCorrect ? 'text-leaf' : 'text-lamp'}`}>
                         {userInput.slice(0, -1)}
                         {/* The cursor sits under the letter just typed, or alone before the first one */}
                         <span className="relative inline-block min-w-[0.45em] whitespace-pre">
@@ -109,6 +113,7 @@ const GameInput = forwardRef<HTMLInputElement, GameInputProps>(({
                     className="absolute inset-0 w-full opacity-0" // the drawn word and cursor stand in for it
                 />
             </div>
+            {below}
         </form>
     );
 });

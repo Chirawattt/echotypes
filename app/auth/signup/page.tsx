@@ -4,6 +4,7 @@ import { LoadingScreen } from '@/components/ui/Loading';
 import { useState, useEffect, useCallback } from 'react';
 import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
+import { readKeptRun } from '@/lib/keptRun';
 
 export default function SignUp() {
   const { data: session, status } = useSession();
@@ -69,8 +70,9 @@ export default function SignUp() {
         throw new Error(result.error || 'Registration failed');
       }
 
-      // Registration successful, redirect to home
-      router.push('/');
+      // Back to the results they signed up to save, otherwise home
+      const kept = readKeptRun();
+      router.push(kept && !kept.sent ? kept.path : '/');
     } catch (error) {
       setError(error instanceof Error ? error.message : 'Registration failed');
     } finally {

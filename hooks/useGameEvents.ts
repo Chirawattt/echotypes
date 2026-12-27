@@ -3,6 +3,7 @@ import { useCallback } from 'react';
 import { useGameStore } from '@/lib/stores/gameStore';
 
 import { getDdaGameSessionWords } from '@/lib/ddaWords';
+import { LEVEL_UP_HOLD_MS } from '@/lib/ddaConfig';
 
 interface UseGameEventsProps {
     modeId: string;
@@ -59,6 +60,8 @@ export function useGameEvents({
 
     // Handle user input change
     const handleUserInputChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+        // Keys typed while a station is reached would otherwise fill in the next word
+        if (useGameStore.getState().status === 'arriving') return;
         setUserInput(e.target.value);
         if (isWrong) setIsWrong(false);
         if (isCorrect) setIsCorrect(false);
@@ -164,7 +167,7 @@ export function useGameEvents({
         // For non-typing modes (echo, memory), use transition pattern
 
         if (isAnswerCorrect) {
-            playSound(correctAudioRef);
+            if (!ddaResult.levelChanged) playSound(correctAudioRef);
             setScore((prev) => prev + 1);
             setIsCorrect(true);
             incrementStreak();
@@ -221,7 +224,8 @@ export function useGameEvents({
             setIsWrong(false);
             setIsCorrect(false);
             setIsTransitioning(false);
-        }, 1200);
+        // Must match useDDA's delay on a level up: it deals the new words just before this moves on to them
+        }, ddaResult.newDifficultyLevel > currentDifficultyLevel ? LEVEL_UP_HOLD_MS : 1200);
     }, [
         userInput, isTransitioning, modeId, words, currentWordIndex, 
         lives, currentDifficultyLevel, playSound, correctAudioRef, 

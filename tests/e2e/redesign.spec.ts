@@ -101,6 +101,16 @@ test.describe('Night train redesign', () => {
     await expect(card).toContainText('นำอยู่!');
   });
 
+  test('on a phone the rival card never covers the run numbers', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 640 });
+    await serveWord(page, 'kitchen');
+    await page.route('**/api/rivals**', (route) => route.fulfill({ json: { rivals: [{ name: 'ต้นกล้า', score: 999999 }] } }));
+    await startRun(page, '/play/typing/dda/play?style=practice&time=60');
+    const card = (await page.locator('[data-rival-card]').boundingBox())!;
+    const header = (await page.locator('#page-main > section').first().boundingBox())!;
+    expect(card.y).toBeGreaterThanOrEqual(header.y + header.height);
+  });
+
   test('passing and taking first place make their own sounds', async ({ page }) => {
     await serveWord(page, 'kitchen');
     await page.route('**/api/rivals**', (route) =>
@@ -187,17 +197,21 @@ test.describe('Night train redesign', () => {
     const held = new Promise<void>((resolve) => { answer = resolve; });
     await page.route('**/api/progress?*', async (route) => {
       await held;
-      await route.fulfill({ json: { level: route.request().url().includes('style=challenge') ? 4 : 1 } });
+      await route.fulfill({ json: { level: route.request().url().includes('style=practice') ? 4 : 1 } });
     });
     await page.addInitScript(() => localStorage.setItem('echotypes-reached-echo-practice', '6'));
     await page.goto('/play/echo/dda');
+    // A challenge run has no station to pick, so it never waits for the account
+    await expect(page.getByRole('button', { name: 'เริ่มเล่น' })).toBeEnabled();
+    await expect(page.getByRole('radio', { name: 'A2' })).toHaveCount(0);
+    await page.getByText('โหมดฝึกฝน').click();
     // Nothing can be picked or started until the account answers
     await expect(page.getByText('กำลังโหลดสถานีของคุณ')).toBeVisible();
     await expect(page.getByRole('button', { name: 'เริ่มเล่น' })).toBeDisabled();
     answer();
     await expect(page.getByRole('radio', { name: 'B2' })).toBeChecked();
-    await page.getByText('โหมดฝึกฝน').click();
-    await expect(page.getByRole('radio', { name: 'A2' })).toBeDisabled();
+    await expect(page.getByRole('radio', { name: 'B2' })).toBeEnabled();
+    await expect(page.getByRole('radio', { name: 'C1' })).toBeDisabled();
   });
 
   test('a signed-in run saves the station it reaches to the account', async ({ page }) => {
@@ -205,21 +219,19 @@ test.describe('Night train redesign', () => {
     await page.route('**/api/auth/session', (route) => route.fulfill({ json: { user: { id: 'u1', name: 'Tester', email: 't@example.com' }, expires: '2999-01-01' } }));
     await page.route('**/api/progress', (route) => route.fulfill({ json: { success: true } }));
     const saved = page.waitForRequest((r) => r.url().endsWith('/api/progress') && r.method() === 'POST', { timeout: 25000 });
-    await page.goto('/play/echo/dda/play?style=challenge&level=3');
-    expect((await saved).postDataJSON()).toEqual({ mode: 'echo', style: 'challenge', level: 3 });
-    expect(await page.evaluate(() => localStorage.getItem('echotypes-reached-echo-challenge'))).toBeNull();
+    await page.goto('/play/echo/dda/play?style=practice&level=3');
+    expect((await saved).postDataJSON()).toEqual({ mode: 'echo', style: 'practice', level: 3 });
+    expect(await page.evaluate(() => localStorage.getItem('echotypes-reached-echo-practice'))).toBeNull();
   });
 
-  test('a run can start from the furthest station reached in that mode', async ({ page }) => {
+  test('a practice run can start from the furthest station reached in that mode', async ({ page }) => {
     await serveWord(page, 'kitchen');
     await page.goto('/play/echo/dda');
-    await expect(page.getByRole('radio', { name: 'A2' })).toBeDisabled();
-    await page.evaluate(() => localStorage.setItem('echotypes-reached-echo-challenge', '3'));
-    await page.reload();
-    // Each style keeps its own progress
     await page.getByText('โหมดฝึกฝน').click();
     await expect(page.getByRole('radio', { name: 'A2' })).toBeDisabled();
-    await page.getByText('โหมดท้าทาย').click();
+    await page.evaluate(() => localStorage.setItem('echotypes-reached-echo-practice', '3'));
+    await page.reload();
+    await page.getByText('โหมดฝึกฝน').click();
     await expect(page.getByRole('radio', { name: 'B1' })).toBeChecked();
     await expect(page.getByRole('radio', { name: 'B2' })).toBeDisabled();
     const request = page.waitForRequest(/api\/words.*b1/);
@@ -319,13 +331,20 @@ test.describe('Night train redesign', () => {
     await input.fill('kitchen');
     await input.press('Enter');
 
+    // The finished word holds under the station sign, and keys pressed meanwhile go nowhere
+    await expect(page.getByText('ถึงสถานี')).toBeVisible();
+    await expect(page.locator('p.word')).toHaveText('kitchen');
+    await input.fill('zzz');
+    await expect(input).toHaveValue('');
+
     await expect(page.getByRole('heading', { name: 'ได้เลื่อนระดับแล้ว' })).toBeVisible();
     await expect(page.getByText('พักหายใจสักครู่')).toBeVisible();
     await expect(input).toHaveCount(0);
     expect(await plays('/level-up')).toBe(1);
     expect(await plays('/correct')).toBe(8); // nine answers, and the fifth in a row plays its streak sound instead
-    await expect(page.getByText('เตรียมเล่นต่อใน')).toBeVisible();
+    await expect(page.getByText('เตรียมเล่นต่อใน')).toBeVisible({ timeout: 10000 });
     await expect(input).toBeFocused({ timeout: 8000 });
+    await expect(input).toHaveValue('');
     expect(before - (await secondsLeft())).toBeLessThanOrEqual(2); // the rest itself takes over 6 seconds
     await expect(page.locator('footer')).toContainText('10');
   });
@@ -347,7 +366,7 @@ test.describe('Night train redesign', () => {
     await page.waitForTimeout(500);
     await expect(page.getByText('ความหมาย', { exact: true })).toBeVisible();
     await page.evaluate(() => { (window as Window & { __ECHO_SPOKEN__?: boolean }).__ECHO_SPOKEN__ = false; });
-    await expect(page.getByText('เตรียมเล่นต่อใน')).toBeVisible();
+    await expect(page.getByText('เตรียมเล่นต่อใน')).toBeVisible({ timeout: 10000 });
     expect(await spoken()).toBe(false);
     await expect(input).toBeEnabled({ timeout: 8000 });
     await expect.poll(spoken).toBe(true);
@@ -367,11 +386,39 @@ test.describe('Night train redesign', () => {
       await page.clock.fastForward(1200); // the answer stays up this long
       await expect(page.getByText('ถูกต้อง', { exact: true })).toBeHidden();
     }
-    await expect(page.getByText('เตรียมเล่นต่อใน')).toBeVisible();
+    await expect(page.getByText('เตรียมเล่นต่อใน')).toBeVisible({ timeout: 10000 });
+    // From here the test says when the word has finished: the recording is too short to time a check against
+    await page.evaluate(() => {
+      const start = AudioBufferSourceNode.prototype.start;
+      AudioBufferSourceNode.prototype.start = function (...args) {
+        const ended = this.onended;
+        this.onended = null;
+        Object.assign(window, { endWord: () => ended?.call(this, new Event('ended')) });
+        start.apply(this, args);
+      };
+    });
     await expect(input).toBeVisible({ timeout: 8000 });
-    await page.waitForTimeout(250);
+    await page.waitForFunction(() => 'endWord' in window);
+    await page.waitForTimeout(1000); // longer than the recording: only waiting for its end can hold the clock
     await expect(clock).toHaveText('6.8', { timeout: 1 });
+    await page.evaluate(() => (window as unknown as { endWord: () => void }).endWord());
     await expect(clock).not.toHaveText('6.8', { timeout: 10000 });
+  });
+
+  test('dropping a level in typing does not stop play', async ({ page }) => {
+    await serveWord(page, 'kitchen');
+    const input = await startRun(page, '/play/typing/dda/play?style=practice&time=60&level=2');
+    for (let i = 0; i < 2; i++) {
+      await input.fill('wrong');
+      await input.press('Enter');
+      await expect(input).toHaveValue('');
+    }
+    // The next word can be typed while the sign is still up
+    await input.fill('kit');
+    await expect(page.getByText('ถอยกลับสถานี')).toBeVisible();
+    await expect(page.locator('p.word')).toBeVisible();
+    await expect(input).toHaveValue('kit');
+    await expect(page.getByText('ถอยกลับสถานี')).toBeHidden({ timeout: 5000 });
   });
 
   for (const mode of ['echo', 'memory']) {
@@ -383,9 +430,11 @@ test.describe('Night train redesign', () => {
         await input.fill('wrong');
         await input.press('Enter');
         await expect(page.getByLabel(`เหลือหัวใจ ${livesLeft} จาก 3`)).toBeVisible();
+        // The second miss drops the level; its sign is short-lived, so look before the answer clears
+        if (livesLeft === 1) await expect(page.getByText('ถอยกลับสถานี')).toBeVisible();
         await expect(input).toHaveValue('', { timeout: 5000 });
       }
-      await expect(page.getByText('ย้อนกลับไปสถานี')).toBeVisible();
+      await expect(page.getByText('ถอยกลับสถานี')).toBeHidden({ timeout: 5000 });
       await expect(input).toBeEnabled({ timeout: 10000 });
       await input.fill('kitchen');
       await input.press('Enter');
@@ -448,12 +497,30 @@ test.describe('Night train redesign', () => {
     });
   }
 
-  test('a right answer floats its points up from the score', async ({ page }) => {
+  test('a right answer shows its points and adds them to the score', async ({ page }) => {
     await serveWord(page, 'kitchen');
     const input = await startRun(page, '/play/typing/dda/play?style=practice');
     await input.fill('kitchen');
     await input.press('Enter');
-    await expect(page.locator('.score-pop')).toHaveText('+1');
+    await expect(page.getByTestId('score-gain')).toHaveText('+1');
+    await expect(page.locator('[data-score]')).toHaveText('1');
+  });
+
+  test('a wide meaning does not send the points under the word', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'phones have no room beside the word and always use the spot under it');
+    await page.setViewportSize({ width: 1366, height: 650 });
+    await page.route('**/api/words**', (route) =>
+      route.fulfill({
+        json: { words: Array.from({ length: 30 }, (_, id) => ({ id, word: 'milk', type: 'noun', meaning: 'รับผิดชอบต่อการกระทำและผลที่ตามมาทั้งหมด', level: 'a1' })), count: 30, level: 'a1' },
+      })
+    );
+    const input = await startRun(page, '/play/typing/dda/play?style=practice');
+    await input.fill('milk');
+    await input.press('Enter');
+    const points = await page.locator('.gain').evaluate((el) => ({ top: parseFloat(el.style.top), left: parseFloat(el.style.left) }));
+    const word = (await page.locator('p.word').boundingBox())!;
+    expect(points.top).toBeLessThan(word.y);
+    expect(points.left).toBeGreaterThan(word.x + word.width / 2);
   });
 
   test('a dying fire warns with a red edge', async ({ page }) => {
@@ -470,8 +537,8 @@ test.describe('Night train redesign', () => {
     const answer = async (score: string) => {
       await input.fill('kitchen');
       await input.press('Enter');
-      await expect(page.locator('.score-pop')).toHaveText('+1');
-      await expect(page.getByText(score, { exact: true }).first()).toBeAttached();
+      await expect(page.getByTestId('score-gain')).toHaveText('+1');
+      await expect(page.locator('[data-score]')).toHaveText(score);
     };
     const end = () => page.getByRole('button', { name: 'จบเกม' }).click();
     await answer('1');

@@ -1,4 +1,5 @@
 import Clue from '../Clue';
+import { useGameStore } from '@/lib/stores/gameStore';
 import { Word } from '@/lib/types';
 
 interface TypingModeProps {
@@ -9,7 +10,9 @@ interface TypingModeProps {
 }
 
 export default function TypingMode({ currentWordObject, isTransitioning, gameStyle, isWrong }: TypingModeProps) {
-  if (isTransitioning) return <p className="text-xl">กำลังเปลี่ยนราง</p>;
+  // The clue stays up while the word that reached a station is celebrated
+  const arriving = useGameStore((s) => s.status === 'arriving');
+  if (isTransitioning && !arriving) return <p className="text-xl">กำลังเปลี่ยนราง</p>;
   return (
     <Clue
       word={currentWordObject}

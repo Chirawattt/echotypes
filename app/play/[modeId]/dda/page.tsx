@@ -25,7 +25,7 @@ const GUIDE: Record<ModeId, { english: string; steps: string[] }> = {
 };
 
 const STYLES = [
-  { id: "challenge", name: "โหมดท้าทาย", line: "จับเวลา มีคะแนน และขึ้นอันดับได้" },
+  { id: "challenge", name: "โหมดท้าทาย", line: "จับเวลา เริ่มจาก A1 มีคะแนนและขึ้นอันดับได้" },
   { id: "practice", name: "โหมดฝึกฝน", line: "ไม่เร่ง ค่อย ๆ จำไปทีละคำ" },
 ] as const;
 
@@ -54,7 +54,8 @@ export default function DDAPreGamePage() {
   // Only the browser knows who is playing, so this arrives after the first render
   useEffect(() => {
     setReached(null);
-    if (status === "loading") return;
+    // A challenge run always starts at A1, so only practice has stations to load
+    if (status === "loading" || style !== "practice") return;
     let stale = false;
     setLevel(1);
     getReachedLevel(modeId, style, status === "authenticated").then((furthest) => {
@@ -75,10 +76,11 @@ export default function DDAPreGamePage() {
     );
   }
 
-  const picksTime = mode.id === "typing" && style === "practice";
+  const practice = style === "practice";
+  const picksTime = mode.id === "typing" && practice;
   const start = (e: React.FormEvent) => {
     e.preventDefault();
-    router.push(`/play/${mode.id}/dda/play?style=${style}${picksTime ? `&time=${time}` : ""}${level > 1 ? `&level=${level}` : ""}`);
+    router.push(`/play/${mode.id}/dda/play?style=${style}${picksTime ? `&time=${time}` : ""}${practice && level > 1 ? `&level=${level}` : ""}`);
   };
 
   return (
@@ -125,7 +127,7 @@ export default function DDAPreGamePage() {
             </fieldset>
           )}
 
-          <fieldset className="mt-5" aria-describedby="station-hint">
+          {practice && <fieldset className="mt-5" aria-describedby="station-hint">
             <legend className="mb-3 text-lg font-semibold">สถานีเริ่ม</legend>
             <div className="grid grid-cols-6 gap-2">
               {LEVELS.map((name, i) => {
@@ -143,9 +145,9 @@ export default function DDAPreGamePage() {
             ) : (
               <p id="station-hint" className="mt-2 text-mist">{reached < 6 ? "ไปถึงสถานีไหน รอบหน้าเริ่มจากสถานีนั้นได้" : "คุณไปถึงครบทุกสถานีแล้ว"}</p>
             )}
-          </fieldset>
+          </fieldset>}
 
-          <button type="submit" disabled={reached === null} className="btn btn-go mt-6 min-h-14 w-full text-xl">เริ่มเล่น</button>
+          <button type="submit" disabled={practice && reached === null} className="btn btn-go mt-6 min-h-14 w-full text-xl">เริ่มเล่น</button>
           {!session && status !== "loading" && (
             <p data-testid="guest-warning" className="mt-3 text-mist">ยังไม่ได้เข้าสู่ระบบ คะแนนรอบนี้จะไม่ถูกบันทึก</p>
           )}
