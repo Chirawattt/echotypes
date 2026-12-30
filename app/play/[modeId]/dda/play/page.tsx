@@ -270,6 +270,8 @@ function DDAGamePlayPageContent() {
                 timeSpent={gameLogic.timeSpent}
                 scoreSave={gameLogic.scoreSave}
                 beatenBest={gameLogic.beatenBest}
+                // A guest's best lives only in this tab, so the board shows where saving would put them
+                rank={{ rivals: rivals.list, previousBest: authStatus === 'authenticated' ? gameLogic.previousBest : 0, guest: authStatus !== 'authenticated' }}
                 finishedRun={gameLogic.finishedRun}
             />
         );

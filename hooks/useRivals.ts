@@ -63,5 +63,5 @@ export function useRivals({ mode, style, status, score, personalBest }: Options)
 
   const finishCrowning = useCallback(() => setCrowning(false), []);
 
-  return { ...standing, any: rivals.length > 0, passed, crowning, finishCrowning };
+  return { ...standing, list: rivals, any: rivals.length > 0, passed, crowning, finishCrowning };
 }

@@ -28,18 +28,37 @@ export const SFX = {
         ...run(Array.from({ length: 16 }, (_, i) => 600 + i * 45), 0.065, 0.035, 'square', 0.06),
         [1568, 1.1, 0.35, 'triangle', 0.22],
     ] as Note[],
+    /** The rank board coming up, the held breath before the last player, and the hit of passing them. */
+    lift: [[180, 0, 0.4, 'sawtooth', 0.06, 720], [90, 0, 0.45, 'triangle', 0.3, 360]] as Note[],
+    charge: [
+        ...[0, 0.18, 0.33, 0.46, 0.57, 0.66, 0.73, 0.8, 0.86].map((at): Note => [98, at, 0.06, 'triangle', 0.55]),
+        [220, 0, 0.95, 'sawtooth', 0.04, 990],
+    ] as Note[],
+    hit: [[160, 0, 0.45, 'triangle', 0.55, 35], [90, 0, 0.3, 'square', 0.16, 30], [2400, 0, 0.18, 'sawtooth', 0.08, 200]] as Note[],
+    firework: [[1200, 0, 0.07, 'square', 0.04, 200], [150, 0, 0.2, 'triangle', 0.22, 50], [2600, 0.12, 0.03, 'square', 0.025], [3300, 0.18, 0.03, 'square', 0.02], [2900, 0.26, 0.03, 'square', 0.018]] as Note[],
+    crown: run([1319, 1568, 2093, 2637], 0.07, 0.16, 'triangle', 0.2),
+    close: [[660, 0, 0.07, 'square', 0.07, 330]] as Note[],
 };
 
 const playing = new Set<OscillatorNode>();
 
-export function playSfx(name: keyof typeof SFX) {
+export function playSfx(name: keyof typeof SFX, delay = 0) {
+    playNotes(SFX[name], delay);
+}
+
+/** One blip for each player passed on the rank board, higher the closer to the end. */
+export function playTick(progress: number) {
+    playNotes([[440 + 700 * progress, 0, 0.05, 'square', 0.08]]);
+}
+
+function playNotes(notes: Note[], delay = 0) {
     const { effects } = useSettingsStore.getState();
     const context = effects > 0 ? audioContext() : null;
     if (!context) return;
     if (context.state !== 'running') context.resume().catch(() => {});
 
-    for (const [hz, at, length, wave = 'square', gain = 0.12, slideTo] of SFX[name]) {
-        const start = context.currentTime + 0.03 + at;
+    for (const [hz, at, length, wave = 'square', gain = 0.12, slideTo] of notes) {
+        const start = context.currentTime + 0.03 + delay + at;
         const tone = context.createOscillator();
         const level = context.createGain();
         tone.type = wave;

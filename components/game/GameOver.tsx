@@ -9,9 +9,11 @@ import Loading from "@/components/ui/Loading";
 import CountUp from "@/components/game/CountUp";
 import { playSfx, stopSfx } from "@/lib/sfx";
 import SaveScore from "@/components/game/SaveScore";
+import RankReveal from "@/components/game/RankReveal";
+import { rankStanding, type Rival } from "@/lib/rivals";
 import type { GameScoreData } from "@/lib/database";
 
-export default function GameOver({ modeId, handleRestartGame, handleHomeNavigation, gameStyle, totalChallengeScore, sessionBestStreak, bestWpmAllStyles, bestStreakAllStyles, timeSpent, scoreSave, beatenBest, finishedRun }: {
+export default function GameOver({ modeId, handleRestartGame, handleHomeNavigation, gameStyle, totalChallengeScore, sessionBestStreak, bestWpmAllStyles, bestStreakAllStyles, timeSpent, scoreSave, beatenBest, finishedRun, rank }: {
     modeId: string;
     handleRestartGame: () => void;
     handleHomeNavigation?: () => void;
@@ -26,6 +28,8 @@ export default function GameOver({ modeId, handleRestartGame, handleHomeNavigati
     beatenBest?: number | null;
     /** What a guest would save after signing in. */
     finishedRun?: GameScoreData | null;
+    /** The other players' bests and this player's own from before the run; absent when the results are shown again. */
+    rank?: { rivals: Rival[]; previousBest: number; guest: boolean };
 }) {
 
     const router = useRouter();
@@ -90,6 +94,7 @@ export default function GameOver({ modeId, handleRestartGame, handleHomeNavigati
     // A run that has just set the record would only repeat the big number here
     if (beatenBest == null) records.push([bestLabel, parseInt(String(best), 10), String(best).endsWith('WPM') ? 'WPM' : undefined]);
     const mode = findMode(modeId);
+    const standing = rank ? rankStanding(rank.rivals, displayScore, rank.previousBest) : null;
 
     return (
         <main id="page-main" className="mx-auto min-h-dvh w-full max-w-5xl px-4 pb-10 pt-20 short:pt-16">
@@ -153,12 +158,15 @@ export default function GameOver({ modeId, handleRestartGame, handleHomeNavigati
                 </div>
             </div>
 
-            {scoreSave === 'saving' ? (
-                <Loading label="กำลังบันทึกคะแนน" className="halo mt-4" />
-            ) : scoreSave ? (
-                <p role="status" className="halo mt-4 text-center">
-                    {scoreSave === 'saved' ? 'บันทึกคะแนนแล้ว' : 'บันทึกคะแนนไม่สำเร็จ เช็กอินเทอร์เน็ตแล้วลองเล่นรอบใหม่'}
-                </p>
+            {/* Says where the run stands, and whether it is saved, in place of the plain lines below */}
+            {/* A failed save never reached the board, so it has no place to celebrate */}
+            {standing && scoreSave !== 'failed' && <RankReveal standing={standing} rivals={rank!.rivals} guest={rank!.guest} save={scoreSave ?? null} />}
+
+            {scoreSave === 'failed' ? (
+                <p role="status" className="halo mt-4 text-center">บันทึกคะแนนไม่สำเร็จ เช็กอินเทอร์เน็ตแล้วลองเล่นรอบใหม่</p>
+            ) : scoreSave ? !standing && (
+                scoreSave === 'saving' ? <Loading label="กำลังบันทึกคะแนน" className="halo mt-4" />
+                    : <p role="status" className="halo mt-4 text-center">บันทึกคะแนนแล้ว</p>
             ) : finishedRun && (
                 <SaveScore
                     run={{

@@ -158,6 +158,25 @@
     animation: twinkle 2.1s ease-in-out infinite both;
   }
 
+  /* The rank board: the row trembling before the last pass, the hint, and the crown for first place */
+  .rank-tremble {
+    animation: rank-tremble 0.1s steps(2) infinite;
+  }
+  .rank-hint {
+    animation: blink 1.4s steps(2, jump-none) 0.9s infinite;
+  }
+  .rank-crown-drop {
+    animation: rank-crown-drop 0.7s cubic-bezier(.5, 0, .75, 0) both;
+  }
+  /* Comes up out of the rank box: clipped at its bottom edge only */
+  .rank-crown {
+    clip-path: inset(-14px -10px 0);
+  }
+  .rank-crown-art {
+    filter: drop-shadow(2px 0 0 var(--color-night)) drop-shadow(-2px 0 0 var(--color-night)) drop-shadow(0 -2px 0 var(--color-night));
+    animation: rank-crown-rise 0.7s cubic-bezier(.3, 1.6, .5, 1) 0.35s both;
+  }
+
   .rival-slide {
     animation: rival-slide 0.32s steps(5);
   }
@@ -465,6 +484,20 @@
 @keyframes shake {
   25% { transform: translateX(-2px); }
   75% { transform: translateX(2px); }
+}
+
+@keyframes rank-tremble {
+  from { translate: -3px 0; }
+  to { translate: 3px 0; }
+}
+
+@keyframes rank-crown-drop {
+  from { opacity: 0; translate: 0 -120px; }
+  75% { translate: 0 4px; scale: 1.2 0.8; }
+}
+
+@keyframes rank-crown-rise {
+  from { translate: 0 100%; }
 }
 
 /* Lands like a rubber stamp. Uses scale, so it stacks with translate and rotate utilities */

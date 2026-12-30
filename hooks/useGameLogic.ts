@@ -70,6 +70,8 @@ export function useGameLogic({ modeId, gameStyle, selectedTime, startLevel = dda
     const [finishedRun, setFinishedRun] = useState<GameScoreData | null>(null);
     // The best this run went past, or null when it beat nothing
     const [beatenBest, setBeatenBest] = useState<number | null>(null);
+    // The best held going into the last run, for its place on the board
+    const [previousBest, setPreviousBest] = useState(0);
     
     // เพิ่ม state สำหรับติดตาม total words played
     const [totalWordsPlayed, setTotalWordsPlayed] = useState(0);
@@ -643,6 +645,7 @@ export function useGameLogic({ modeId, gameStyle, selectedTime, startLevel = dda
             const currentScore = gameStyle === 'challenge' ? capturedState.finalTotalChallengeScore : capturedState.finalWordsTypedCount;
             // A first run has nothing to beat
             setBeatenBest(highScore > 0 && currentScore > highScore ? highScore : null);
+            setPreviousBest(highScore);
             if (currentScore > highScore) {
                 setHighScore(currentScore);
             }
@@ -785,6 +788,7 @@ export function useGameLogic({ modeId, gameStyle, selectedTime, startLevel = dda
         scoreSave,
         finishedRun,
         beatenBest,
+        previousBest,
         databaseBestStreak, // Mode+style specific best streak from database
         bestWpmAllStyles, // Best WPM across all styles for typing mode
         bestStreakAllStyles, // Best streak across all styles for current mode

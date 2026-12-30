@@ -9,6 +9,8 @@ export const openRun = async (page: Page, path: string) => {
   if (!fastPages.has(page)) {
     fastPages.add(page);
     await page.clock.install();
+    // No other players unless a test sets some (a page route wins over this one): a rank board would cover the results
+    await page.context().route('**/api/rivals**', (route) => route.fulfill({ json: { rivals: [] } }));
   }
   await page.goto(path);
   await skipCountdown(page);

@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import type { Session } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
+import { RIVAL_LIMIT } from '@/lib/rivals';
 
 /** Other players' best scores in one mode and style, highest first, for the card shown during a run. */
 export async function GET(req: NextRequest) {
@@ -25,7 +26,7 @@ export async function GET(req: NextRequest) {
       .gt(field, 0);
     if (session?.user?.id) query = query.neq('user_id', session.user.id);
     // shortcut: only the top 100, so someone far below aims at #100 first; page it when there are more players
-    const { data, error } = await query.order(field, { ascending: false }).limit(100);
+    const { data, error } = await query.order(field, { ascending: false }).limit(RIVAL_LIMIT);
     if (error) throw error;
 
     const rows = data as unknown as (Record<string, number> & { Users: { name: string | null } | null })[];
